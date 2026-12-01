@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { handleDraftCallback, handleDraftReply, ensureDraftTables, sendPreview } from './_draft.js';
 import { ownerCallTemplate } from './_manager.js';
 import { groupKeyFromBody, addTradeReason } from './_tradegroup.js';
+import tradeHandler from './trade.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const TG = `https://api.telegram.org/bot${process.env.TG_TOKEN}`;
@@ -104,6 +105,31 @@ export default async function handler(req, res) {
       return res.status(200).send('ok');
     }
     if (String(chatId) !== owner) return res.status(200).send('ok');
+
+    // Owner-only dry-run: no brokerage order or iPhone shortcut is involved.
+    if (!isEdit && !msg.reply_to_message && text.trim() === '/trade_test') {
+      const samples = [
+        '모의테스트 해외주식 매수 PANW 체결수량 10 체결가 USD 180',
+        '모의테스트 해외주식 매수 PANW 체결수량 20 체결가 USD 182',
+        '모의테스트 해외주식 매수 PANW 체결수량 2 체결가 USD 181',
+      ];
+      let sent = 0;
+      for (const sample of samples) {
+        let statusCode = 200;
+        let result = null;
+        const testRes = {
+          status(code) { statusCode = code; return this; },
+          json(value) { result = value; return this; },
+        };
+        await tradeHandler({ body: { key: process.env.TRADE_KEY, text: sample, test: '1' }, query: {}, headers: {} }, testRes);
+        if (statusCode !== 200 || !result?.ok || !result.notified || result.duplicate) break;
+        sent++;
+      }
+      await reply(chatId, sent === 3
+        ? '🦫 모의 체결 알림 3개를 보냈어요. 세 알림 중 아무거나 하나에 답장으로 시험 사유를 적어주세요.'
+        : `🦫 모의 체결 시험이 ${sent}건 뒤 중단됐어요. 실제 거래는 하지 말고 관리자에게 알려주세요.`);
+      return res.status(200).send('ok');
+    }
 
     // 주인이 텔레그램에서 직접 작성하는 콜도 기존 초안 승인 흐름으로 보냄.
     if (!isEdit) {
