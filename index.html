@@ -494,8 +494,13 @@
 
 <script>
   let posts = [];
-  let filter = '전체';
+  const tabFromUrl = new URLSearchParams(location.search).get('tab');
+  let filter = !new URLSearchParams(location.search).has('post') &&
+    [...document.querySelectorAll('.filters button')].some((b) => b.dataset.f === tabFromUrl)
+      ? tabFromUrl : '전체';
   let unlocked = false;
+
+  document.querySelectorAll('.filters button').forEach((b) => b.classList.toggle('active', b.dataset.f === filter));
 
   const list = document.getElementById('list');
   const lockBtn = document.getElementById('lockBtn');
@@ -611,7 +616,7 @@
     return fmtDate(iso) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
   const liked = new Set(JSON.parse(localStorage.getItem('beaverlikes') || '[]'));
-  const permalinkId = new URLSearchParams(location.search).get('post');
+  let permalinkId = new URLSearchParams(location.search).get('post');
 
   // ── 방명록 ──
   let gb = null;
@@ -883,6 +888,12 @@
     const b = e.target.closest('button');
     if (!b) return;
     filter = b.dataset.f;
+    permalinkId = null;
+    const url = new URL(location.href);
+    url.searchParams.delete('post');
+    if (filter === '전체') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', filter);
+    history.replaceState(null, '', url);
     document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('active', x === b));
     render();
   });
