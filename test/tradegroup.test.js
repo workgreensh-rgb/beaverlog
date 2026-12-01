@@ -26,6 +26,7 @@ test('three alerts can show cumulative fills while archive shows one card', () =
   assert.deepEqual(posts.map((_, i) => groupTotals(posts.slice(0, i + 1)).qty), [10, 30, 32]);
   const display = groupedDisplayPost(posts);
   assert.match(display.title, /32주 @181\.3125/);
+  assert.match(display.body, /32주 · \$181\.3125 · 금액 \$5,802/);
   assert.match(display.body, /\[체결내역\] 1\. 10주 @180 \/ 2\. 20주 @182 \/ 3\. 2주 @181/);
   assert.match(display.body, /\[사유\] 분할 진입/);
   assert.equal(display.id, 1);
