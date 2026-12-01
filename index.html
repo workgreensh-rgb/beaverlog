@@ -672,10 +672,20 @@
     return `<svg class="rl-tl" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="매수 매도 타점"><polyline points="${line}" fill="none" stroke="#5a4733" stroke-width="1.2" stroke-dasharray="3 3"/>${dots}</svg>`;
   }
   let rlData = null;
+  let rlRequest = null;
+  function loadRealData() {
+    if (!rlRequest) {
+      rlRequest = fetch('/api/performance')
+        .then((r) => { if (!r.ok) throw new Error('performance unavailable'); return r.json(); })
+        .then((data) => { if (!data.ok) throw new Error('performance unavailable'); rlData = data; return data; })
+        .catch((e) => { rlRequest = null; throw e; });
+    }
+    return rlRequest;
+  }
   async function renderReal() {
     if (!rlData) {
       list.innerHTML = '<div class="empty"><span class="mark">📈</span>실전 기록 불러오는 중…</div>';
-      try { const r = await fetch('/api/performance'); rlData = await r.json(); if (!rlData.ok) throw 0; }
+      try { await loadRealData(); }
       catch { rlData = null; if (filter === '실전기록') list.innerHTML = '<div class="empty"><span class="mark">📈</span>실전 기록을 불러오지 못했습니다.</div>'; return; }
     }
     if (filter !== '실전기록') return;
@@ -847,6 +857,9 @@
   }
 
   async function load() {
+    // 글 목록과 실전 기록을 동시에 요청한다. 다른 탭에서는 뒤에서 미리 준비한다.
+    if (filter === '실전기록') renderReal();
+    else loadRealData().catch(() => {});
     const key = sessionStorage.getItem('beaverkey') || '';
     try {
       const r = await fetch('/api/posts' + (key ? '?key=' + encodeURIComponent(key) : ''));
@@ -858,9 +871,9 @@
       document.getElementById('writeBtn').hidden = !unlocked;
       document.getElementById('backupBtn').hidden = !unlocked;
       if (!unlocked && key) sessionStorage.removeItem('beaverkey');
-      render();
+      if (filter !== '실전기록') render();
     } catch (e) {
-      list.innerHTML = '<div class="empty"><span class="mark">🪵</span>불러오기에 실패했습니다. 새로고침 해주세요.</div>';
+      if (filter !== '실전기록') list.innerHTML = '<div class="empty"><span class="mark">🪵</span>불러오기에 실패했습니다. 새로고침 해주세요.</div>';
     }
   }
 
