@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import perfHandler from './_perfhandler.js';
+import { groupKeyFromBody, groupedDisplayPost } from './_tradegroup.js';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -18,7 +19,19 @@ export default async function handler(req, res) {
       ORDER BY posted_at DESC
       LIMIT 300`;
 
-    const ids = rows.map((r) => r.id);
+    const grouped = new Map();
+    const visibleRows = [];
+    for (const row of rows) {
+      const key = row.category === '매매일지' ? groupKeyFromBody(row.body) : null;
+      if (key) {
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(row);
+      } else visibleRows.push(row);
+    }
+    for (const group of grouped.values()) visibleRows.push(groupedDisplayPost(group));
+    visibleRows.sort((a, b) => new Date(b.posted_at) - new Date(a.posted_at));
+
+    const ids = visibleRows.map((r) => r.id);
     let commentMap = {};
     if (ids.length) {
       const cs = await sql`
@@ -31,7 +44,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const posts = rows.map((r) => {
+    const posts = visibleRows.map((r) => {
       if (r.is_private && !unlocked) {
         return {
           id: r.id,

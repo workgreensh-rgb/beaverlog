@@ -530,7 +530,7 @@
     const cm = symRaw.match(/^(.*?)\s*\((\d{6})\)$/);
     const sym = cm ? cm[1] : symRaw, code = cm ? cm[2] : '';
     const get = (tag) => { const r = body.match(new RegExp('^\\[' + tag + '\\]\\s*([\\s\\S]*?)(?=\\n\\[|\\n---|$)', 'm')); return r ? r[1].trim() : ''; };
-    const when = get('기록시각'), reason = get('사유'), memo = get('추가 메모'), link = get('매도 연결'), prev = get('직전 매수 사유');
+    const when = get('기록시각'), reason = get('사유'), memo = get('추가 메모'), link = get('매도 연결'), prev = get('직전 매수 사유'), fills = get('체결내역');
     const raw = (body.split(/\n---\n/)[1] || '').replace(/^\[원문\]\s*/, '');
     const mock = /\[구분\] 모의/.test(body) || /^\[모의\]/.test(p.title || '');
     const n = (s) => Number(String(s).replace(/[^\d.]/g, ''));
@@ -552,6 +552,7 @@
         '<div class="trade-stat"><div class="k">체결가</div><div class="v">' + esc(px) + '</div></div>' +
         '<div class="trade-stat"><div class="k">금액</div><div class="v">' + esc(amount) + '</div></div>' +
       '</div>' + linkHtml +
+      (fills ? '<div class="trade-reason prev"><div class="k">분할 체결 내역</div><div class="v">' + esc(fills) + '</div></div>' : '') +
       (prev ? '<div class="trade-reason prev"><div class="k">직전 매수 사유</div><div class="v">' + esc(prev) + '</div></div>' : '') +
       '<div class="trade-reason' + (waiting ? ' is-empty' : '') + '"><div class="k">' + side + ' 사유</div><div class="v">' +
         (waiting ? '아직 사유가 없습니다 · 텔레그램 알림에 답장하면 채워집니다' : esc(reason)) + '</div></div>' +

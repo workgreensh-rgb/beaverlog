@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import crypto from 'crypto';
 import { parseFill } from './_parse.js';
+import { tradeGroupKey, groupTotals } from './_tradegroup.js';
 
 // 체결 문자 → 텔레그램 알림 + 비버로그 매매일지 (v2)
 // 아이폰 단축어가 '체결' 포함 문자를 받으면 이 주소로 보냄
@@ -90,6 +91,7 @@ export default async function handler(req, res) {
     if (dup.length) return res.status(200).json({ ok: true, duplicate: true });
 
     const when = seoulStamp();
+    const groupKey = f.ok ? tradeGroupKey(f, test, when.slice(0, 10)) : null;
     const head = f.ok ? `${f.side} ${f.symbol} ${f.qty}주 @${f.price}` : null;
     const title = tag + (head || `체결 기록 (자동 해석 실패 · ${when})`);
 
@@ -122,6 +124,7 @@ export default async function handler(req, res) {
       link,
       prevReason,
       '[사유] (답장 대기)',
+      groupKey ? `[묶음] ${groupKey}` : '',
       '---',
       `[원문] ${raw}`,
     ].filter(Boolean).join('\n');
@@ -131,12 +134,22 @@ export default async function handler(req, res) {
       VALUES (${postKey}, ${title}, ${body}, '매매일지', true, '[]'::jsonb, now())
       ON CONFLICT (tg_msg_id) DO NOTHING`;
 
+    let cumulative = null;
+    if (groupKey) {
+      const groupedRows = await sql`
+        SELECT title FROM journal_posts
+        WHERE category = '매매일지' AND body LIKE ${'%[묶음] ' + groupKey + '%'}
+        ORDER BY posted_at ASC, id ASC`;
+      cumulative = groupTotals(groupedRows);
+    }
+
     let notified = false;
     if (owner && process.env.TG_TOKEN) {
       const lines = [
         f.ok
-          ? `🔔 ${tag}${f.side} 체결 · ${f.symbol} ${f.qty}주 @${fmt(f.price, f.currency)}`
+          ? `🔔 ${tag}${f.side} 체결 · ${f.symbol} 이번 ${f.qty}주 @${fmt(f.price, f.currency)}`
           : `🔔 ${tag}체결 문자가 들어왔는데 자동 해석에 실패했어요`,
+        cumulative ? `📒 오늘 같은 방향 누적 ${cumulative.qty}주 · ${cumulative.count}회 체결 · 평균 ${fmt(cumulative.price, f.currency)}` : '',
         link,
         prevReason,
         f.ok ? '' : `원문: ${raw.slice(0, 300)}`,

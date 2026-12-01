@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { handleDraftCallback, handleDraftReply, ensureDraftTables, sendPreview } from './_draft.js';
 import { ownerCallTemplate } from './_manager.js';
+import { groupKeyFromBody, addTradeReason } from './_tradegroup.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const TG = `https://api.telegram.org/bot${process.env.TG_TOKEN}`;
@@ -128,12 +129,18 @@ export default async function handler(req, res) {
         const key = link[0].post_key;
         const rows = await sql`SELECT body FROM journal_posts WHERE tg_msg_id = ${key}`;
         if (rows.length) {
-          const reason = text.trim();
-          const old = rows[0].body || '';
-          const next = old.includes('[사유] (답장 대기)')
-            ? old.replace('[사유] (답장 대기)', `[사유] ${reason}`)
-            : old.replace(/\n---\n/, `\n[추가 메모] ${reason}\n---\n`);
-          await sql`UPDATE journal_posts SET body = ${next}, updated_at = now() WHERE tg_msg_id = ${key}`;
+          const groupKey = groupKeyFromBody(rows[0].body);
+          let targetKey = key;
+          let targetBody = rows[0].body || '';
+          if (groupKey) {
+            const first = await sql`
+              SELECT tg_msg_id, body FROM journal_posts
+              WHERE category = '매매일지' AND body LIKE ${'%[묶음] ' + groupKey + '%'}
+              ORDER BY posted_at ASC, id ASC LIMIT 1`;
+            if (first.length) { targetKey = first[0].tg_msg_id; targetBody = first[0].body || ''; }
+          }
+          const next = addTradeReason(targetBody, text);
+          await sql`UPDATE journal_posts SET body = ${next}, updated_at = now() WHERE tg_msg_id = ${targetKey}`;
           await reply(chatId, '🦫 매매일지에 사유 기록 완료 · 비공개 🔒');
           return res.status(200).send('ok');
         }
