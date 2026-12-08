@@ -21,3 +21,11 @@
 - 주가콜 `name`, `asOf`, `marketSource`, `dataAuthorized: true`, `intradayAvailable: true`, `changePct`, `sectorChangePct`, `volume`, `sameTimeAverageVolume`, `confirmedFacts`, `inferredCause`, `response`. 절댓값 등락률 5%, 업종 대비 3%p, 동시간 평균 거래량 2배 중 하나를 충족해야 접수됩니다. 데이터 권한이나 장중 제공 여부가 확인되지 않으면 후보를 만들지 않습니다.
 
 비중콜에서 `automatic: true`를 보내면 금요일 15:30 KST 이후에만 접수합니다. 예약 실행, 시세 수집, AI 제안 생성은 연결되지 않았습니다. 실제 환경의 데이터 권한과 예약 작업 접근을 확인한 뒤 연결해야 합니다. 시험 중에는 실제 기업 자료나 회사 기밀을 보내지 말고 합성 데이터와 로컬 테스트만 사용하세요. 배포와 외부 전송은 별도 승인 대상입니다.
+
+## 비중콜 Telegram Mini App (C안, 2026-12-08 · 미배포 브랜치 wc-miniapp)
+- 진입: 봇 DM `/start` 또는 `/wc` → 📊 비중콜 작성 열기 (Telegram 내부 `wc.html`, 주인만)
+- API: 새 함수 없이 `api/draft.js`의 `?wc=state|preview|approve` (`api/_wc.js`). 공통 로직 `wc-core.js`(브라우저·서버 공용)
+- 인증: Telegram initData 서명 검증(TG_TOKEN, 조회 24시간·승인 6시간) + OWNER_CHAT_ID 일치. 사이트 콜 탭 조회는 VIEW_KEY. 승인은 미니앱에서만
+- 승인: 서버가 문구를 다시 만들어 `weight_calls`에 저장(uid 중복 방지) → 본인 DM → 비버로그 콜(비공개, `wc:<id>`). 매니저 전송 미연결
+- 성과: 콜 탭(로그인 시) 비중콜 패널. 가격은 `ATLAS_PIN` 환경변수가 있을 때 ATLAS 수급 API 일봉(시가·종가)·KOSPI 종가 사용, 없으면 미산출
+- 계산(권장 단순안, 사용자 확정 전): 승인 후 첫 거래일 시가 유효, 다음 콜까지 수량 고정, 커버리지 BM은 같은 날 동일가중 재설정, 가격수익률·배당/비용 미반영, 누락 가격 보간 없음

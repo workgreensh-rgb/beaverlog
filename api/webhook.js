@@ -7,14 +7,25 @@ import tradeHandler from './trade.js';
 const sql = neon(process.env.DATABASE_URL);
 const TG = `https://api.telegram.org/bot${process.env.TG_TOKEN}`;
 
-async function reply(chatId, text) {
+async function reply(chatId, text, extra = {}) {
   if (!process.env.TG_TOKEN) return;
   await fetch(`${TG}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text }),
+    body: JSON.stringify({ chat_id: chatId, text, ...extra }),
   });
 }
+
+// 비중콜 Telegram Mini App 진입 버튼 (주인 DM에서만 노출)
+const SITE = 'https://beaverlog-gamma.vercel.app';
+const WC_BUTTONS = {
+  reply_markup: {
+    inline_keyboard: [
+      [{ text: '📊 비중콜 작성 열기', web_app: { url: `${SITE}/wc.html` } }],
+      [{ text: '🗂 콜 기록 확인', url: `${SITE}/?tab=${encodeURIComponent('콜')}` }],
+    ],
+  },
+};
 
 // 글 전체에서 태그 탐지: #스터디 / #시황 / #생각(#일지·#일기도 인식) / #매매(비공개) / #AI / #콜(비공개) / #비공개
 // #모닝브리프·#시장리뷰·#뉴스 는 지우지 않고 시황으로 분류
@@ -173,10 +184,16 @@ export default async function handler(req, res) {
       }
     }
 
+    if (!isEdit && /^(\/wc|\/비중콜|#비중콜)$/.test(text.trim())) {
+      await reply(chatId, '📊 비중콜 작성은 아래 버튼으로 여세요. 승인 전까지는 아무 데도 발송되지 않습니다.', WC_BUTTONS);
+      return res.status(200).send('ok');
+    }
+
     if (text.trim() === '/start') {
       await reply(
         chatId,
-        `🦫 비버의 아카이브\nhttps://beaverlog-gamma.vercel.app/\n\n비버의 저장소입니다.\n\n[바로 저장하는 태그]\n#스터디 → 스터디 · 공개\n#시황 / #모닝브리프 / #시장리뷰 / #뉴스 → 시황 · 공개\n#생각 → 생각 · 공개 (태그 없어도 생각 · 공개)\n#매매 / #매매일지 → 매매일지 · 비공개\n#AI → AI · 공개\n#콜 → 콜 · 비공개 (승인 없이 바로 저장)\n#비공개 → 선택한 분류를 비공개로 저장\n\n[수정·승인 후 저장하는 콜 초안]\n#비중콜초안 업종명\n#종목콜초안 종목명\n#주가콜초안 종목명\n초안 메시지에 고친 전문을 답장하고 ✅ 발행을 누르세요. 작성 필요 항목이 남아 있으면 발행되지 않습니다. 발행 후 본인 DM과 비버로그 콜에 비공개로 남으며 매니저에게 자동 전송되지 않습니다.\n\n바로 저장하는 글은 태그 다음 줄이 제목, 그 아래가 본문입니다. 사진 여러 장을 보내면 한 글로 묶입니다. 보낸 글을 수정하면 사이트에도 반영됩니다.`
+        `🦫 비버의 아카이브\nhttps://beaverlog-gamma.vercel.app/\n\n비버의 저장소입니다.\n\n[바로 저장하는 태그]\n#스터디 → 스터디 · 공개\n#시황 / #모닝브리프 / #시장리뷰 / #뉴스 → 시황 · 공개\n#생각 → 생각 · 공개 (태그 없어도 생각 · 공개)\n#매매 / #매매일지 → 매매일지 · 비공개\n#AI → AI · 공개\n#콜 → 콜 · 비공개 (승인 없이 바로 저장)\n#비공개 → 선택한 분류를 비공개로 저장\n\n[수정·승인 후 저장하는 콜 초안]\n#비중콜초안 업종명\n#종목콜초안 종목명\n#주가콜초안 종목명\n초안 메시지에 고친 전문을 답장하고 ✅ 발행을 누르세요. 작성 필요 항목이 남아 있으면 발행되지 않습니다. 발행 후 본인 DM과 비버로그 콜에 비공개로 남으며 매니저에게 자동 전송되지 않습니다.\n\n바로 저장하는 글은 태그 다음 줄이 제목, 그 아래가 본문입니다. 사진 여러 장을 보내면 한 글로 묶입니다. 보낸 글을 수정하면 사이트에도 반영됩니다.\n\n[비중콜 미니앱]\n아래 📊 버튼 또는 /wc 로 열어 클릭으로 비중을 조정하고, 문구 확인 후 최종 승인하면 본인 DM과 비버로그 콜(비공개)에 저장됩니다. 매니저 자동 전송은 아직 연결되지 않았습니다.`,
+        WC_BUTTONS
       );
       return res.status(200).send('ok');
     }

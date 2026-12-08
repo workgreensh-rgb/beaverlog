@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>비중콜 · 비버의 아카이브</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦫</text></svg>">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bark: #201811; --log: #2b2117; --log-edge: #3a2d1f; --paper: #efe5d3; --paper-dim: #a9977d;
+    --river: #6fb3aa; --amber: #c9975a; --moss: #8ca86b; --clay: #c97b63; --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bark); color: var(--paper); font-family: 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 12px 12px 96px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .head h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .head .sub { font-size: 11.5px; color: var(--paper-dim); }
+  .demo { background: #3b2a14; border: 1px dashed var(--amber); color: var(--amber); font-size: 11.5px; padding: 6px 9px; border-radius: 8px; margin-bottom: 10px; }
+  .card { background: var(--log); border: 1px solid var(--log-edge); border-radius: var(--radius); padding: 10px; margin-bottom: 10px; }
+  .lbl { font-size: 11px; color: var(--paper-dim); letter-spacing: .04em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .seg { display: flex; gap: 6px; }
+  .seg button, .chips button, .stepbtn button { flex: 1; background: transparent; border: 1px solid var(--log-edge); color: var(--paper); border-radius: 9px; padding: 8px 0; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .seg button.on[data-v="OW"] { background: var(--moss); border-color: var(--moss); color: #15110b; }
+  .seg button.on[data-v="Neutral"] { background: var(--paper-dim); border-color: var(--paper-dim); color: #15110b; }
+  .seg button.on[data-v="UW"] { background: var(--clay); border-color: var(--clay); color: #15110b; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .chips button { padding: 7px 2px; font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips button.on { border-color: var(--amber); color: var(--amber); background: rgba(201,151,90,.12); }
+  .stepbtn { display: flex; gap: 4px; }
+  .stepbtn button { flex: none; padding: 3px 9px; font-size: 11.5px; font-weight: 500; border-radius: 7px; }
+  .stepbtn button.on { background: var(--river); border-color: var(--river); color: #10201e; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10.5px; color: var(--paper-dim); font-weight: 500; text-align: right; padding: 0 2px 6px; }
+  th:first-child { text-align: left; }
+  td { padding: 6px 2px; border-top: 1px solid var(--log-edge); text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  td.nm { text-align: left; font-size: 13px; max-width: 108px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  td.nm .star { color: var(--amber); }
+  td.dim { color: var(--paper-dim); font-size: 12px; }
+  .adj { display: inline-flex; align-items: center; gap: 4px; }
+  .adj button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--log-edge); background: #352919; color: var(--paper); font-size: 17px; line-height: 1; cursor: pointer; }
+  .adj button:disabled { opacity: .3; }
+  .adj b { min-width: 30px; display: inline-block; text-align: center; font-size: 14px; }
+  .up { color: var(--moss); } .dn { color: var(--clay); }
+  .sum { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--log-edge); font-size: 13px; }
+  .sum .ok { color: var(--moss); font-weight: 600; } .sum .bad { color: var(--clay); font-weight: 600; }
+  .reason { margin-top: 8px; }
+  .reason label { display: block; font-size: 12px; margin-bottom: 3px; }
+  .reason label i { font-style: normal; color: var(--paper-dim); }
+  input[type=text], textarea { width: 100%; background: #1a130d; border: 1px solid var(--log-edge); color: var(--paper); border-radius: 8px; padding: 8px 9px; font: inherit; font-size: 13.5px; }
+  textarea { min-height: 64px; resize: vertical; }
+  input.miss { border-color: var(--clay); }
+  .hint { font-size: 11.5px; color: var(--paper-dim); margin-top: 6px; }
+  .err { color: var(--clay); font-size: 12px; margin-top: 6px; white-space: pre-line; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(32,24,17,.96); border-top: 1px solid var(--log-edge); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .bar .in { max-width: 560px; margin: 0 auto; display: flex; gap: 8px; }
+  .btn { flex: 1; border-radius: 10px; padding: 12px 0; font-size: 14.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--log-edge); background: #352919; color: var(--paper); }
+  .btn.pri { background: var(--river); border-color: var(--river); color: #10201e; }
+  .btn.go { background: var(--moss); border-color: var(--moss); color: #15110b; }
+  .btn:disabled { opacity: .35; }
+  .btn.sm { flex: none; padding: 12px 14px; font-weight: 600; }
+  pre.preview { white-space: pre-wrap; word-break: keep-all; font-family: inherit; font-size: 13.5px; line-height: 1.6; }
+  .steps li { list-style: none; padding: 7px 0; border-top: 1px solid var(--log-edge); display: flex; justify-content: space-between; gap: 8px; }
+  .steps li:first-child { border-top: 0; }
+  .steps .s-ok { color: var(--moss); } .steps .s-no { color: var(--clay); } .steps .s-na { color: var(--paper-dim); }
+  .hidden { display: none !important; }
+  .loading { text-align: center; color: var(--paper-dim); padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>📊 건설/부동산 비중콜</h1><span class="sub" id="lastInfo"></span></div>
+  <div class="demo hidden" id="demoNote">체험판 — 서버·텔레그램과 연결되지 않은 가상 데이터입니다. 예시 비중은 실제 투자 의견이 아닙니다.</div>
+  <div class="loading" id="loading">불러오는 중…</div>
+
+  <!-- 1. 작성 -->
+  <section id="vEdit" class="hidden">
+    <div class="card">
+      <div class="lbl">Sector View</div>
+      <div class="seg" id="viewSeg">
+        <button type="button" data-v="OW">OW</button><button type="button" data-v="Neutral">Neutral</button><button type="button" data-v="UW">UW</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Top Pick</div>
+      <div class="chips" id="pickChips"></div>
+    </div>
+    <div class="card">
+      <div class="lbl"><span>종목별 목표 비중 (%)</span><span class="stepbtn" id="stepSeg"><button type="button" data-s="1">1%p</button><button type="button" data-s="5">5%p</button></span></div>
+      <table>
+        <thead><tr><th>종목</th><th>BM</th><th>기존</th><th style="text-align:center">목표</th><th>증감</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="sum"><span>합계</span><span id="sumTxt"></span></div>
+    </div>
+    <div class="card" id="reasonCard">
+      <div class="lbl">변경 근거 <span>변경한 종목만 · 필수</span></div>
+      <div id="reasons"></div>
+      <div class="hint" id="noChange"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">업종 코멘트 <span>선택</span></div>
+      <textarea id="comment" maxlength="2000" placeholder="Sector Comment (선택)"></textarea>
+    </div>
+    <div class="err" id="editErr"></div>
+  </section>
+
+  <!-- 2. 미리보기 -->
+  <section id="vPreview" class="hidden">
+    <div class="card"><div class="lbl">발송 문구 미리보기 <span>승인 전 · 미발송</span></div><pre class="preview" id="previewTxt"></pre></div>
+    <div class="hint">최종 승인 시: 본인 텔레그램 DM 발송 → 비버의 아카이브 콜(비공개) 저장 → 성과 추적 등록. 매니저 전송은 아직 연결되지 않았습니다.</div>
+    <div class="err" id="prevErr"></div>
+  </section>
+
+  <!-- 3. 결과 -->
+  <section id="vDone" class="hidden">
+    <div class="card"><div class="lbl">처리 결과 <span id="doneId"></span></div><ul class="steps" id="steps"></ul></div>
+    <div class="hint" id="doneHint"></div>
+  </section>
+</div>
+
+<div class="bar" id="barEdit"><div class="in">
+  <button type="button" class="btn sm" id="resetBtn">초기화</button>
+  <button type="button" class="btn pri" id="draftBtn" disabled>발송 초안 생성</button>
+</div></div>
+<div class="bar hidden" id="barPreview"><div class="in">
+  <button type="button" class="btn sm" id="editBtn">수정</button>
+  <button type="button" class="btn sm" id="copyBtn">복사</button>
+  <button type="button" class="btn go" id="approveBtn">최종 승인</button>
+</div></div>
+<div class="bar hidden" id="barDone"><div class="in">
+  <button type="button" class="btn" id="archiveBtn">기록 확인</button>
+  <button type="button" class="btn pri" id="closeBtn">콜봇으로</button>
+</div></div>
+
+<script type="module">
+import { UNIVERSE, bmWeights, validateCall, changedCodes, buildCallText, fmt1, nameOf } from './wc-core.js';
+
+const TGW = window.Telegram && window.Telegram.WebApp;
+const initData = TGW && TGW.initData ? TGW.initData : '';
+const DEMO = !initData || new URLSearchParams(location.search).has('demo');
+const SITE = 'https://beaverlog-gamma.vercel.app';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const BM = bmWeights();
+
+// ── API (체험판은 메모리 가짜 서버) ──
+const demoDb = {
+  calls: [{ id: 1, sectorView: 'OW', topPick: '028050', approvedAt: '2026-12-01T06:40:00Z',
+    target: { '028050': 30, '000720': 25, '375500': 15, '047040': 10, '006360': 10, '294870': 10 }, status: 'approved' }],
+};
+async function api(method, action, body) {
+  if (DEMO) {
+    await new Promise((r) => setTimeout(r, 250));
+    const last = demoDb.calls[demoDb.calls.length - 1] || null;
+    if (action === 'state') return { ok: true, last, history: [...demoDb.calls].reverse() };
+    const v = validateCall(body, last);
+    if (!v.ok) return { ok: false, errors: v.errors };
+    const text = buildCallText(body, last, { dateLabel: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) });
+    if (action === 'preview') return { ok: true, text };
+    const dup = demoDb.calls.find((c) => c.uid === body.uid);
+    if (dup) return { ok: true, duplicate: true, call: dup };
+    const call = { id: demoDb.calls.length + 1, uid: body.uid, ...body, text, status: 'approved', approvedAt: new Date().toISOString(),
+      steps: { ownerDm: true, archive: true, perf: 'registered', manager: 'not_connected' } };
+    demoDb.calls.push(call);
+    return { ok: true, call, demo: true };
+  }
+  const r = await fetch(`/api/draft?wc=${action}`, {
+    method, headers: { 'Content-Type': 'application/json', 'X-TG-Init-Data': initData },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+  if (!r.ok && !j.errors && !j.error) j.error = `HTTP ${r.status}`;
+  return j;
+}
+
+// ── 상태 ──
+let last = null;          // 직전 승인 콜 (서버 값)
+let st = null;            // 현재 입력
+let step = 5;
+let uid = null;           // 이번 승인 시도 고유키 (재시도 중복 방지)
+let busy = false;
+
+function fresh() {
+  const t = {};
+  for (const s of UNIVERSE) t[s.code] = last ? last.target[s.code] ?? 0 : 0;
+  return { sectorView: last ? last.sectorView : null, topPick: last ? last.topPick : null, target: t, reasons: {}, comment: '' };
+}
+const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+
+function show(view) {
+  for (const v of ['Edit', 'Preview', 'Done']) { $('v' + v).classList.toggle('hidden', v !== view); $('bar' + v).classList.toggle('hidden', v !== view); }
+  if (TGW && TGW.BackButton) { if (view === 'Preview') TGW.BackButton.show(); else TGW.BackButton.hide(); }
+  window.scrollTo(0, 0);
+}
+
+function render() {
+  document.querySelectorAll('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.sectorView));
+  document.querySelectorAll('#stepSeg button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === step));
+  $('pickChips').innerHTML = UNIVERSE.map((s) => `<button type="button" data-c="${s.code}" class="${st.topPick === s.code ? 'on' : ''}">${s.code === st.topPick ? '★ ' : ''}${esc(s.name)}</button>`).join('');
+  let sum = 0;
+  $('rows').innerHTML = UNIVERSE.map((s) => {
+    const w = st.target[s.code]; sum += w;
+    const p = last ? last.target[s.code] ?? 0 : null;
+    const d = p === null ? null : w - p;
+    return `<tr><td class="nm">${s.code === st.topPick ? '<span class="star">★</span> ' : ''}${esc(s.name)}</td>
+      <td class="dim">${fmt1(BM[s.code])}</td><td class="dim">${p === null ? '—' : p}</td>
+      <td style="text-align:center"><span class="adj"><button type="button" data-c="${s.code}" data-d="-1" ${w - step < 0 ? 'disabled' : ''}>−</button><b>${w}</b><button type="button" data-c="${s.code}" data-d="1" ${w + step > 100 ? 'disabled' : ''}>+</button></span></td>
+      <td class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'dim'}">${d === null ? '—' : d === 0 ? '0' : (d > 0 ? '+' : '−') + Math.abs(d)}</td></tr>`;
+  }).join('');
+  $('sumTxt').innerHTML = sum === 100 ? `<span class="ok">100% ✓</span>` : `<span class="bad">${sum}% (${sum > 100 ? '+' : '−'}${Math.abs(sum - 100)}%p)</span>`;
+
+  const changed = changedCodes(st.target, last);
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.r : null;
+  $('reasons').innerHTML = changed.map((c) => `<div class="reason"><label>${esc(nameOf(c))} <i>${last.target[c] ?? 0}% → ${st.target[c]}%</i></label>
+    <input type="text" data-r="${c}" maxlength="500" placeholder="변경 근거 (필수)" value="${esc(st.reasons[c] || '')}" class="${(st.reasons[c] || '').trim() ? '' : 'miss'}"></div>`).join('');
+  if (keep) { const el = document.querySelector(`input[data-r="${keep}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  $('noChange').textContent = !last ? '최초 비중 설정입니다. 이전 승인 비중이 없어 변경 근거 입력은 생략됩니다.' : changed.length ? '' : '비중 변경 없음 — 기존 비중 유지로 발송됩니다.';
+
+  const v = validateCall(st, last);
+  $('draftBtn').disabled = !v.ok || busy;
+  $('editErr').textContent = v.ok ? '' : v.errors.join('\n');
+}
+
+// ── 이벤트 ──
+$('viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.sectorView = b.dataset.v; haptic(); render(); });
+$('pickChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.topPick = b.dataset.c; haptic(); render(); });
+$('stepSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; step = Number(b.dataset.s); render(); });
+$('rows').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-c]'); if (!b || b.disabled) return;
+  const c = b.dataset.c, nv = st.target[c] + Number(b.dataset.d) * step;
+  if (nv < 0 || nv > 100) return;
+  st.target[c] = nv; haptic(); render();
+});
+$('reasons').addEventListener('input', (e) => {
+  const c = e.target.dataset.r; if (!c) return;
+  st.reasons[c] = e.target.value; e.target.classList.toggle('miss', !e.target.value.trim());
+  const v = validateCall(st, last); $('draftBtn').disabled = !v.ok || busy; $('editErr').textContent = v.ok ? '' : v.errors.join('\n');
+});
+$('comment').addEventListener('input', (e) => { st.comment = e.target.value; });
+$('resetBtn').addEventListener('click', () => { st = fresh(); $('comment').value = ''; render(); });
+
+$('draftBtn').addEventListener('click', async () => {
+  if (busy) return; busy = true; $('draftBtn').disabled = true; $('prevErr').textContent = '';
+  const j = await api('POST', 'preview', payload()).catch((e) => ({ ok: false, error: String(e) }));
+  busy = false;
+  if (!j.ok) { $('editErr').textContent = (j.errors || [j.error]).join('\n'); render(); return; }
+  $('previewTxt').textContent = j.text;
+  uid = newUid(); // 초안을 새로 만들 때마다 새 승인 키
+  show('Preview');
+});
+function payload() { return { sectorView: st.sectorView, topPick: st.topPick, target: st.target, reasons: st.reasons, comment: st.comment, prevId: last ? last.id : null }; }
+function backToEdit() { show('Edit'); render(); }
+$('editBtn').addEventListener('click', backToEdit);
+if (TGW && TGW.BackButton) TGW.BackButton.onClick(backToEdit);
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('previewTxt').textContent); toast('복사했어요'); } catch { toast('복사 실패 — 길게 눌러 선택하세요'); }
+});
+$('approveBtn').addEventListener('click', async () => {
+  if (busy) return;
+  const go = await confirmBox('이 비중콜을 최종 승인할까요?\n본인 DM 발송과 아카이브 저장이 진행됩니다.');
+  if (!go) return;
+  busy = true; $('approveBtn').disabled = true; $('approveBtn').textContent = '처리 중…'; $('prevErr').textContent = '';
+  const j = await api('POST', 'approve', { ...payload(), uid }).catch((e) => ({ ok: false, error: String(e) }));
+  busy = false; $('approveBtn').disabled = false; $('approveBtn').textContent = '최종 승인';
+  if (!j.ok) { $('prevErr').textContent = (j.errors || [j.error]).join('\n') + '\n다시 누르면 같은 승인으로 재시도하며 중복 발송되지 않습니다.'; return; }
+  done(j.call, j.duplicate);
+});
+$('archiveBtn').addEventListener('click', () => {
+  const url = `${SITE}/?tab=${encodeURIComponent('콜')}`;
+  if (TGW && TGW.openLink && !DEMO) TGW.openLink(url); else window.open(url, '_blank');
+});
+$('closeBtn').addEventListener('click', () => { if (TGW && TGW.close && !DEMO) TGW.close(); else boot(); });
+
+function done(call, dup) {
+  const s = call.steps || {};
+  const row = (label, state, txt) => `<li><span>${label}</span><span class="s-${state}">${txt}</span></li>`;
+  $('doneId').textContent = `#${call.id}${dup ? ' · 이미 처리된 승인' : ''}`;
+  $('steps').innerHTML = [
+    row('본인 텔레그램 DM', s.ownerDm ? 'ok' : 'no', s.ownerDm ? '완료' : '실패'),
+    row('비버의 아카이브 콜 (비공개)', s.archive ? 'ok' : 'no', s.archive ? '완료' : '실패'),
+    row('성과 추적 등록', s.perf === 'registered' ? 'ok' : 'na', s.perf === 'registered' ? '등록 (다음 거래일 시가 기준)' : '미등록'),
+    row('매니저 전송', 'na', '미연결'),
+  ].join('');
+  $('doneHint').textContent = call.status === 'partial' ? '일부 단계가 실패했습니다. 실패한 단계만 확인해 주세요. 같은 승인을 다시 누르면 중복 저장되지 않습니다.' : '다음 비중콜은 이번에 승인된 비중을 불러옵니다.';
+  last = { id: call.id, target: call.target, sectorView: call.sectorView, topPick: call.topPick };
+  show('Done');
+}
+
+function haptic() { try { TGW && TGW.HapticFeedback && TGW.HapticFeedback.selectionChanged(); } catch {} }
+function toast(t) { if (TGW && TGW.showAlert && !DEMO) TGW.showAlert(t); else { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#352919;border:1px solid #3a2d1f;color:#efe5d3;padding:8px 14px;border-radius:9px;font-size:13px;z-index:9'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } }
+function confirmBox(t) {
+  return new Promise((res) => {
+    if (TGW && TGW.showConfirm && !DEMO) { try { TGW.showConfirm(t, (ok) => res(Boolean(ok))); return; } catch {} }
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:24px';
+    o.innerHTML = `<div style="background:#2b2117;border:1px solid #3a2d1f;border-radius:12px;padding:16px;max-width:320px;width:100%"><p style="white-space:pre-line;font-size:14px;margin-bottom:14px">${esc(t)}</p><div style="display:flex;gap:8px"><button class="btn" data-a="0">취소</button><button class="btn go" data-a="1">승인</button></div></div>`;
+    o.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; o.remove(); res(b.dataset.a === '1'); });
+    document.body.appendChild(o);
+  });
+}
+
+async function boot() {
+  if (TGW) { try { TGW.ready(); TGW.expand(); TGW.setHeaderColor && TGW.setHeaderColor('#201811'); TGW.setBackgroundColor && TGW.setBackgroundColor('#201811'); } catch {} }
+  $('demoNote').classList.toggle('hidden', !DEMO);
+  $('loading').classList.remove('hidden'); show('Edit'); $('vEdit').classList.add('hidden');
+  const j = await api('GET', 'state').catch((e) => ({ ok: false, error: String(e) }));
+  if (!j.ok) { $('loading').textContent = `불러오기 실패: ${j.error || '알 수 없는 오류'}`; return; }
+  last = j.last || null;
+  $('lastInfo').textContent = last ? `직전 승인 #${last.id} · ${new Date(new Date(last.approvedAt).getTime() + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ')}` : '이전 승인 없음';
+  st = fresh(); $('comment').value = '';
+  $('loading').classList.add('hidden'); $('vEdit').classList.remove('hidden');
+  render();
+}
+boot();
+</script>
+</body>
+</html>

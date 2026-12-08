@@ -418,6 +418,35 @@
   .ai-proj { padding: 2px 0; font-size: 12.5px; }
   .ai-cols { margin-bottom: 6px; }
   .ai-postshead { font-size: 11px; letter-spacing: 0.18em; color: var(--paper-dim); text-transform: uppercase; margin: 22px 0 12px; }
+
+  /* ── 콜 탭: 비중콜 (비공개 · 로그인 시) ── */
+  .wc { background: var(--log); border: 1px solid var(--log-edge); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+  .wc h3 { font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .wc h3 small { font-size: 11.5px; color: var(--paper-dim); font-weight: 400; }
+  .wc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+  @media (max-width: 860px) { .wc-grid { grid-template-columns: 1fr; } }
+  .wc-sub { font-size: 11px; color: var(--paper-dim); letter-spacing: .05em; margin: 2px 0 6px; }
+  .wc-w { display: grid; grid-template-columns: 112px 1fr 40px 92px; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 0; }
+  .wc-w .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc-w .bar { position: relative; height: 10px; background: #1a130d; border-radius: 5px; }
+  .wc-w .bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--moss); border-radius: 5px; }
+  .wc-w .bar i { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--paper-dim); }
+  .wc-w .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .wc-w .st { text-align: right; font-size: 11.5px; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
+  .wc-pbtn { display: flex; gap: 4px; margin-bottom: 8px; }
+  .wc-pbtn button { background: transparent; border: 1px solid var(--log-edge); color: var(--paper-dim); border-radius: 7px; padding: 2px 9px; font-size: 11.5px; cursor: pointer; }
+  .wc-pbtn button.on { background: var(--river); border-color: var(--river); color: #10201e; }
+  .wc-stat { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .wc-stat td { padding: 3px 0; border-top: 1px solid var(--log-edge); }
+  .wc-stat td:last-child { text-align: right; }
+  .wc-empty { font-size: 12.5px; color: var(--paper-dim); padding: 10px 0; }
+  .wc-hist { margin-top: 12px; }
+  .wc-h { border-top: 1px solid var(--log-edge); padding: 6px 0; font-size: 12.5px; cursor: pointer; }
+  .wc-h .t { color: var(--paper-dim); margin-right: 6px; }
+  .wc-h pre { display: none; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; background: #1a130d; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .wc-h.open pre { display: block; }
+  .wc-leg { font-size: 11px; color: var(--paper-dim); display: flex; gap: 10px; margin-top: 4px; }
+  .wc-leg span::before { content: ''; display: inline-block; width: 10px; height: 2px; margin-right: 4px; vertical-align: middle; background: var(--c); }
 </style>
 </head>
 <body>
@@ -752,6 +781,77 @@
       { id: 'F', area: '공시 알림 봇', pct: null, st: 'na', c: '#e07a6e' },
     ],
   };
+
+  // ── 콜 탭: 비중콜 현재 비중·성과·이력 (비공개 데이터, 로그인 시에만 조회) ──
+  let wcData = null, wcLoading = false, wcPeriod = 'ALL', wcCore = null;
+  function wcHub() {
+    if (!wcData && !wcLoading) loadWc();
+    return `<section class="wc" id="wcHub">${wcData ? wcHtml() : '<div class="wc-empty">📊 비중콜 불러오는 중…</div>'}</section>`;
+  }
+  async function loadWc() {
+    wcLoading = true;
+    try {
+      wcCore = wcCore || await import('/wc-core.js');
+      const key = sessionStorage.getItem('beaverkey') || '';
+      const r = await fetch('/api/draft?wc=state&perf=1&key=' + encodeURIComponent(key));
+      wcData = await r.json();
+    } catch (e) { wcData = { ok: false, error: '불러오기 실패' }; }
+    wcLoading = false;
+    const el = document.getElementById('wcHub');
+    if (el) el.innerHTML = wcHtml();
+  }
+  function wcHtml() {
+    const d = wcData;
+    if (!d || !d.ok) return `<div class="wc-empty">📊 비중콜: ${esc((d && d.error) || '불러오기 실패')}</div>`;
+    const C = wcCore, U = d.universe || [], bm = d.bm || {};
+    const kst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+    const L = d.last;
+    let cur = '<div class="wc-empty">아직 승인된 비중콜이 없습니다. 텔레그램 봇에서 /wc 로 작성하세요.</div>';
+    if (L) {
+      const rows = U.map((s, i) => ({ ...s, i, w: L.target[s.code] ?? 0 })).sort((a, b) => b.w - a.w || a.i - b.i);
+      cur = `<div class="wc-sub">Sector View <b style="color:var(--paper)">${esc(L.sectorView)}</b> · Top Pick <b style="color:var(--amber)">★ ${esc(C.nameOf(L.topPick, U))}</b> · BM 동일가중 · 기준 #${L.id} ${kst(L.approvedAt)} KST</div>` +
+        rows.map((r) => { const v = C.stanceVsBm(r.w, bm[r.code]); return `<div class="wc-w"><span class="nm">${r.code === L.topPick ? '★ ' : ''}${esc(r.name)}</span><span class="bar"><b style="width:${r.w}%"></b><i style="left:${bm[r.code]}%"></i></span><span class="num">${r.w}%</span><span class="st">${v.stance} ${v.diff > 0 ? '+' : '−'}${Math.abs(v.diff).toFixed(1)}%p</span></div>`; }).join('') +
+        '<div class="wc-leg"><span style="--c:var(--paper-dim)">세로선 = BM 비중</span></div>';
+    }
+    const perf = d.perf || {};
+    let perfHtml;
+    const MSG = { no_calls: '승인된 비중콜이 없어 성과가 없습니다.', no_source: perf.note || '가격 출처 미연결 · 성과 미산출', no_prices: '가격 데이터 없음 · 성과 미산출', pending: '첫 유효 거래일(승인 후 첫 거래일 시가) 전이라 아직 성과가 없습니다.' };
+    if ((perf.status === 'ok' || perf.status === 'partial') && perf.points && perf.points.length) {
+      const P = perf.points, lastD = P[P.length - 1].d;
+      const dt = (n) => { const x = new Date(lastD.slice(0, 4) + '-' + lastD.slice(4, 6) + '-' + lastD.slice(6, 8) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - n); return x.toISOString().slice(0, 10).replace(/-/g, ''); };
+      const from = { '1W': dt(7), '1M': dt(30), '3M': dt(91), 'YTD': lastD.slice(0, 4) + '0101', 'ALL': '00000000' }[wcPeriod];
+      const sp = C.periodStats(P, from);
+      const f = (v, u) => v == null ? '미산출' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}${u}`;
+      perfHtml = `<div class="wc-pbtn" id="wcPer">${['1W', '1M', '3M', 'YTD', 'ALL'].map((k) => `<button type="button" data-p="${k}" class="${k === wcPeriod ? 'on' : ''}">${k}</button>`).join('')}</div>` +
+        wcChart(P.filter((p) => p.d >= (sp ? sp.from : from))) +
+        (sp ? `<table class="wc-stat"><tr><td>전략</td><td>${f(sp.s, '%')}</td></tr><tr><td>커버리지 BM</td><td>${f(sp.b, '%')}</td></tr><tr><td>KOSPI</td><td>${f(sp.k, '%')}</td></tr>
+          <tr><td>전략 − 커버리지 BM (종목 선정)</td><td>${f(sp.sb, '%p')}</td></tr><tr><td>커버리지 BM − KOSPI (업종, 참고)</td><td>${f(sp.bk, '%p')}</td></tr><tr><td>전략 − KOSPI</td><td>${f(sp.sk, '%p')}</td></tr></table>` : '<div class="wc-empty">선택 기간 자료 없음</div>') +
+        `<div class="wc-empty" style="padding:6px 0 0">가격수익률 · 배당/비용 미반영 · 승인 후 첫 거래일 시가 기준 · ${esc(perf.source || '')}${(perf.notes || []).length ? '<br>' + perf.notes.slice(0, 3).map(esc).join('<br>') : ''}</div>`;
+    } else perfHtml = `<div class="wc-empty">${esc(MSG[perf.status] || '성과 미산출')}</div>`;
+    const hist = (d.history || []).slice(0, 30).map((h) => `<div class="wc-h"><span class="t">#${h.id} ${kst(h.approvedAt)}</span>${esc(h.sectorView)} · ★ ${esc(C.nameOf(h.topPick, U))}${h.status !== 'approved' ? ` · <span style="color:var(--clay)">${esc(h.status)}</span>` : ''}<pre>${esc(h.text || '')}</pre></div>`).join('');
+    return `<h3><span>📊 비중콜 · 건설/부동산</span><small>비공개</small></h3><div class="wc-grid"><div><div class="wc-sub">현재 목표 비중</div>${cur}</div><div><div class="wc-sub">성과 (전략 · 커버리지 BM · KOSPI)</div>${perfHtml}</div></div>` +
+      (hist ? `<div class="wc-hist"><div class="wc-sub">변경 이력 · 눌러서 원문 보기</div>${hist}</div>` : '');
+  }
+  function wcChart(P) {
+    if (P.length < 2) return '';
+    const W = 560, H = 150, pad = 6;
+    const series = [['s', 'var(--moss)', '전략'], ['b', 'var(--amber)', '커버리지 BM'], ['k', 'var(--sky)', 'KOSPI']];
+    const rel = (key) => { const b = P[0][key]; return b == null ? null : P.map((p) => (p[key] == null ? null : (p[key] / b - 1) * 100)); };
+    const R = series.map(([k]) => rel(k));
+    const all = R.flat().filter((v) => v != null);
+    const lo = Math.min(0, ...all), hi = Math.max(0, ...all), sp = hi - lo || 1;
+    const x = (i) => pad + i * (W - 2 * pad) / (P.length - 1), y = (v) => pad + (hi - v) * (H - 2 * pad) / sp;
+    const path = (arr) => arr ? arr.map((v, i) => v == null ? '' : `${i && arr[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('') : '';
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" stroke="#3a2d1f"/>${series.map(([, c], i) => `<path d="${path(R[i])}" fill="none" stroke="${c}" stroke-width="1.8"/>`).join('')}</svg>
+      <div class="wc-leg">${series.map(([, c, n]) => `<span style="--c:${c}">${n}</span>`).join('')}</div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const pb = e.target.closest('#wcPer button');
+    if (pb) { wcPeriod = pb.dataset.p; const el = document.getElementById('wcHub'); if (el) el.innerHTML = wcHtml(); return; }
+    const h = e.target.closest('.wc-h');
+    if (h) h.classList.toggle('open');
+  });
+
   function aiHub() {
     const P = AI_PUBLIC.projects, N = P.length;
     const cnt = (f) => P.filter(f).length;
@@ -820,7 +920,7 @@
         return;
       }
     }
-    const hub = (filter === 'AI' && !permalinkId) ? aiHub() : '';
+    const hub = (filter === 'AI' && !permalinkId) ? aiHub() : (filter === '콜' && unlocked && !permalinkId) ? wcHub() : '';
     if (!shown.length) {
       list.innerHTML = hub + '<div class="empty"><span class="mark">🪵</span>아직 물어다 놓은 통나무가 없습니다.</div>';
       return;
