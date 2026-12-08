@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>비중콜 · 비버의 아카이브</title>
+<title>비버 콜봇 · 비버의 아카이브</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦫</text></svg>">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -64,17 +64,88 @@
   .steps li { list-style: none; padding: 7px 0; border-top: 1px solid var(--log-edge); display: flex; justify-content: space-between; gap: 8px; }
   .steps li:first-child { border-top: 0; }
   .steps .s-ok { color: var(--moss); } .steps .s-no { color: var(--clay); } .steps .s-na { color: var(--paper-dim); }
+
+  /* ── 홈·4종 콜 (2026-12-08) ── */
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .mcard { background: var(--log); border: 1px solid var(--log-edge); border-radius: var(--radius); padding: 12px 11px; text-align: left; color: var(--paper); cursor: pointer; font: inherit; }
+  .mcard b { display: block; font-size: 15px; } .mcard i { font-style: normal; font-size: 11px; color: var(--river); letter-spacing: .03em; }
+  .mcard span { display: block; font-size: 11.5px; color: var(--paper-dim); margin-top: 4px; line-height: 1.4; }
+  .mcard.perf { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .kpis { display: flex; gap: 12px; font-size: 12px; color: var(--paper-dim); } .kpis b { display: inline; font-size: 14px; color: var(--paper); margin-left: 3px; }
+  .linkrow { display: flex; justify-content: space-between; font-size: 12px; color: var(--paper-dim); padding: 4px 2px; }
+  .linkrow button { background: none; border: 0; color: var(--river); font: inherit; cursor: pointer; padding: 6px 0; }
+  .fld { margin-top: 10px; } .fld:first-child { margin-top: 0; }
+  .fld > label { display: block; font-size: 11.5px; color: var(--paper-dim); margin-bottom: 4px; }
+  .fld > label em { font-style: normal; color: var(--clay); }
+  .seg.sm button { padding: 6px 0; font-size: 12.5px; }
+  .seg button.on { background: var(--river); border-color: var(--river); color: #10201e; }
+  .seg button.on.d-LONG { background: var(--moss); border-color: var(--moss); color: #15110b; }
+  .seg button.on.d-SHORT { background: var(--clay); border-color: var(--clay); color: #15110b; }
+  .sec { position: relative; }
+  .sec .chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1a130d; border: 1px solid var(--log-edge); border-radius: 8px; padding: 8px 9px; font-size: 13px; }
+  .sec .chip small { color: var(--paper-dim); font-size: 11.5px; } .sec .chip .warn { color: var(--amber); }
+  .sec .chip button { background: none; border: 0; color: var(--river); font: inherit; font-size: 12px; cursor: pointer; }
+  .sec .res { border: 1px solid var(--log-edge); border-radius: 8px; margin-top: 4px; max-height: 240px; overflow-y: auto; background: #1a130d; }
+  .sec .res button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--log-edge); color: var(--paper); padding: 8px 9px; font: inherit; font-size: 13px; cursor: pointer; }
+  .sec .res button:first-child { border-top: 0; } .sec .res small { color: var(--paper-dim); font-size: 11px; margin-left: 4px; }
+  .manual { display: grid; grid-template-columns: 1fr 1fr 74px; gap: 6px; margin-top: 6px; }
+  select { background: #1a130d; border: 1px solid var(--log-edge); color: var(--paper); border-radius: 8px; padding: 8px 6px; font: inherit; font-size: 13px; }
+  .tp { border: 1px solid var(--log-edge); border-radius: 9px; background: #1a130d; }
+  .tp-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; color: var(--paper); padding: 9px 10px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  .tp-head span { color: var(--paper-dim); font-size: 12.5px; flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-head .arr { transition: transform .15s; } .tp.open .tp-head .arr { transform: rotate(180deg); }
+  .tp-body { border-top: 1px solid var(--log-edge); padding: 8px 10px 10px; }
+  .tp-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px; }
+  .tp-tabs button { background: transparent; border: 1px solid var(--log-edge); color: var(--paper-dim); border-radius: 7px; padding: 6px 0; font-size: 11.5px; cursor: pointer; position: relative; }
+  .tp-tabs button.on { border-color: var(--river); color: var(--river); }
+  .tp-tabs button sup { position: absolute; top: 1px; right: 4px; font-size: 9px; color: var(--amber); }
+  .tp-row { display: flex; align-items: center; gap: 8px; padding: 7px 2px; font-size: 13.5px; cursor: pointer; }
+  .tp-row input { width: 17px; height: 17px; accent-color: #6fb3aa; }
+  .tp-row.dis { opacity: .4; cursor: default; }
+  .tp-theme { margin: 0 0 4px 27px; }
+  .rec { border-top: 1px solid var(--log-edge); padding: 8px 0; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .rec:first-child { border-top: 0; } .rec .m { color: var(--paper-dim); font-size: 11.5px; }
+  .rec label { white-space: nowrap; font-size: 11.5px; color: var(--paper-dim); display: flex; gap: 4px; align-items: center; }
+  .rec.ex .t { text-decoration: line-through; color: var(--paper-dim); }
   .hidden { display: none !important; }
   .loading { text-align: center; color: var(--paper-dim); padding: 40px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="head"><h1>📊 건설/부동산 비중콜</h1><span class="sub" id="lastInfo"></span></div>
+  <div class="head"><h1 id="title">🦫 비버 콜봇</h1><span class="sub" id="lastInfo"></span></div>
   <div class="demo hidden" id="demoNote">체험판 — 서버·텔레그램과 연결되지 않은 가상 데이터입니다. 예시 비중은 실제 투자 의견이 아닙니다.</div>
   <div class="loading" id="loading">불러오는 중…</div>
 
-  <!-- 1. 작성 -->
+
+  <!-- 0. 홈 -->
+  <section id="vHome" class="hidden">
+    <div class="menu">
+      <button type="button" class="mcard" data-go="weight"><i>Portfolio Call</i><b>📊 비중콜</b><span>업종·종목 상대 비중</span></button>
+      <button type="button" class="mcard" data-go="alpha"><i>Alpha Call</i><b>🎯 종목콜</b><span>LONG · SHORT · WATCH</span></button>
+      <button type="button" class="mcard" data-go="pair"><i>Pair Call</i><b>⚖️ 롱숏콜</b><span>두 종목 상대성과</span></button>
+      <button type="button" class="mcard" data-go="price"><i>Price Call</i><b>⚡ 주가콜</b><span>급등락 원인 · 판단 · 대응</span></button>
+      <button type="button" class="mcard perf" id="perfCard"><span style="margin:0"><b style="display:inline;font-size:14px">📈 나의 투자 성과</b></span><span class="kpis" id="homeKpi" style="margin:0"></span></button>
+    </div>
+    <div class="linkrow"><span>기본은 개인 비공개 기록 · 매니저 전송은 미연결</span><button type="button" id="recBtn">내 기록 · 테스트 제외 ›</button></div>
+  </section>
+
+  <!-- 4. 종목·롱숏·주가콜 입력 -->
+  <section id="vIdea" class="hidden"><div id="ideaForm"></div><div class="err" id="ideaErr"></div></section>
+  <section id="vIPreview" class="hidden">
+    <div class="card"><div class="lbl">문구 미리보기 <span id="ipMode"></span></div><pre class="preview" id="ipText"></pre></div>
+    <div class="hint" id="ipHint"></div><div class="err" id="ipErr"></div>
+  </section>
+  <section id="vIDone" class="hidden">
+    <div class="card"><div class="lbl">처리 결과 <span id="idId"></span></div><ul class="steps" id="iSteps"></ul></div>
+    <div class="hint" id="iHint"></div>
+  </section>
+  <section id="vRecords" class="hidden">
+    <div class="hint" style="margin:0 0 8px">테스트로 표시한 기록은 지워지지 않고 성과·직전 비중 불러오기에서만 빠집니다.</div>
+    <div class="card"><div id="recList"></div></div>
+  </section>
+
+  <!-- 1. 비중콜 작성 -->
   <section id="vEdit" class="hidden">
     <div class="card">
       <div class="lbl">Sector View</div>
@@ -121,6 +192,7 @@
 </div>
 
 <div class="bar" id="barEdit"><div class="in">
+  <button type="button" class="btn sm" id="wHomeBtn">홈</button>
   <button type="button" class="btn sm" id="resetBtn">초기화</button>
   <button type="button" class="btn pri" id="draftBtn" disabled>발송 초안 생성</button>
 </div></div>
@@ -129,44 +201,60 @@
   <button type="button" class="btn sm" id="copyBtn">복사</button>
   <button type="button" class="btn go" id="approveBtn">최종 승인</button>
 </div></div>
+<div class="bar hidden" id="barIdea"><div class="in">
+  <button type="button" class="btn sm" id="iHomeBtn">홈</button>
+  <button type="button" class="btn pri" id="iDraftBtn" disabled>문구 미리보기</button>
+</div></div>
+<div class="bar hidden" id="barIPreview"><div class="in">
+  <button type="button" class="btn sm" id="iEditBtn">수정</button>
+  <button type="button" class="btn sm" id="iCopyBtn">복사</button>
+  <button type="button" class="btn go" id="iConfirmBtn">확정 기록</button>
+</div></div>
+<div class="bar hidden" id="barIDone"><div class="in">
+  <button type="button" class="btn" id="iArchiveBtn">기록 확인</button>
+  <button type="button" class="btn pri" id="iHomeBtn2">홈으로</button>
+</div></div>
+<div class="bar hidden" id="barRecords"><div class="in">
+  <button type="button" class="btn pri" id="rHomeBtn">홈으로</button>
+</div></div>
+<div class="bar hidden" id="barHome"><div class="in">
+  <button type="button" class="btn" id="hArchiveBtn">비버의 아카이브 콜 탭</button>
+</div></div>
 <div class="bar hidden" id="barDone"><div class="in">
   <button type="button" class="btn" id="archiveBtn">기록 확인</button>
-  <button type="button" class="btn pri" id="closeBtn">콜봇으로</button>
+  <button type="button" class="btn pri" id="closeBtn">홈으로</button>
 </div></div>
 
 <script type="module">
-import { UNIVERSE, bmWeights, validateCall, changedCodes, buildCallText, fmt1, nameOf } from './wc-core.js';
+import { UNIVERSE, bmWeights, validateCall, changedCodes, buildCallText, fmt1, nameOf,
+  IDEA_KINDS, IDEA_EN, DIRS, HORIZONS, CONVICTIONS, RESPONSES, TAG_GROUPS, TAG_LABEL, TAG_GROUP, THEME_TAG, MAX_TAGS,
+  toggleTag, tagSummary, validateIdea, buildIdeaText, targetReturn } from './wc-core.js';
 
 const TGW = window.Telegram && window.Telegram.WebApp;
 const initData = TGW && TGW.initData ? TGW.initData : '';
 const DEMO = !initData || new URLSearchParams(location.search).has('demo');
 const SITE = 'https://beaverlog-gamma.vercel.app';
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BM = bmWeights();
+const kst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ');
+const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 
-// ── API (체험판은 메모리 가짜 서버) ──
+// ── 체험판 가짜 서버 (서버·텔레그램 미연결, 시세 없음) ──
+const DEMO_MASTER = [
+  ['263860', '지니언스', 'Genians', 'KR'], ['PANW', 'PANW', 'Palo Alto Networks', 'US'], ['028050', '삼성E&A', 'Samsung E&A', 'KR'],
+  ['000720', '현대건설', 'Hyundai E&C', 'KR'], ['375500', 'DL이앤씨', 'DL E&C', 'KR'], ['047040', '대우건설', 'Daewoo E&C', 'KR'],
+  ['006360', 'GS건설', 'GS E&C', 'KR'], ['294870', 'IPARK현대산업개발', 'IPARK HDC', 'KR'], ['005930', '삼성전자', 'Samsung Electronics', 'KR'],
+  ['000660', 'SK하이닉스', 'SK hynix', 'KR'], ['034020', '두산에너빌리티', 'Doosan Enerbility', 'KR'], ['2330', 'TSMC', 'TSMC', 'TW'],
+].map(([code, name, en, market]) => ({ code, name, en, market, currency: { KR: 'KRW', US: 'USD', TW: 'TWD' }[market], exchange: { KR: 'KRX', TW: 'TWSE' }[market] || '미확인', quote: null }));
 const demoDb = {
-  calls: [{ id: 1, sectorView: 'OW', topPick: '028050', approvedAt: '2026-12-01T06:40:00Z',
-    target: { '028050': 30, '000720': 25, '375500': 15, '047040': 10, '006360': 10, '294870': 10 }, status: 'approved' }],
+  calls: [{ id: 1, sectorView: 'OW', topPick: '028050', approvedAt: '2026-12-01T06:40:00Z', excluded: false,
+    target: { '028050': 30, '000720': 25, '375500': 15, '047040': 10, '006360': 10, '294870': 10 }, status: 'approved', text: '(체험판 예시)' }],
+  ideas: [],
 };
-async function api(method, action, body) {
-  if (DEMO) {
-    await new Promise((r) => setTimeout(r, 250));
-    const last = demoDb.calls[demoDb.calls.length - 1] || null;
-    if (action === 'state') return { ok: true, last, history: [...demoDb.calls].reverse() };
-    const v = validateCall(body, last);
-    if (!v.ok) return { ok: false, errors: v.errors };
-    const text = buildCallText(body, last, { dateLabel: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) });
-    if (action === 'preview') return { ok: true, text };
-    const dup = demoDb.calls.find((c) => c.uid === body.uid);
-    if (dup) return { ok: true, duplicate: true, call: dup };
-    const call = { id: demoDb.calls.length + 1, uid: body.uid, ...body, text, status: 'approved', approvedAt: new Date().toISOString(),
-      steps: { ownerDm: true, archive: true, perf: 'registered', manager: 'not_connected' } };
-    demoDb.calls.push(call);
-    return { ok: true, call, demo: true };
-  }
-  const r = await fetch(`/api/draft?wc=${action}`, {
+async function api(method, action, body, query = '') {
+  if (DEMO) return demoApi(action, body, query);
+  const r = await fetch(`/api/draft?wc=${action}${query}`, {
     method, headers: { 'Content-Type': 'application/json', 'X-TG-Init-Data': initData },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -174,27 +262,92 @@ async function api(method, action, body) {
   if (!r.ok && !j.errors && !j.error) j.error = `HTTP ${r.status}`;
   return j;
 }
+async function demoApi(action, body, query) {
+  await new Promise((r) => setTimeout(r, 200));
+  const lastW = [...demoDb.calls].reverse().find((c) => !c.excluded) || null;
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  if (action === 'state') return { ok: true, last: lastW, history: [...demoDb.calls].reverse(), ideas: [...demoDb.ideas].reverse(), priceSource: false };
+  if (action === 'search') { const q = decodeURIComponent((query.match(/q=([^&]*)/) || [])[1] || '').toUpperCase().replace(/\s/g, ''); return { ok: true, results: DEMO_MASTER.filter((s) => (s.code + s.name + s.en).toUpperCase().replace(/\s/g, '').includes(q)).slice(0, 8), master: '체험판 표본 12종목' }; }
+  if (action === 'mark') { const t = body.table === 'weight' ? demoDb.calls : demoDb.ideas; const x = t.find((c) => c.id === body.id); if (x) x.excluded = body.excluded; return { ok: true }; }
+  if (action === 'preview' || action === 'approve') {
+    const v = validateCall(body, lastW); if (!v.ok) return { ok: false, errors: v.errors };
+    const text = buildCallText(body, lastW, { dateLabel: today });
+    if (action === 'preview') return { ok: true, text };
+    const dup = demoDb.calls.find((c) => c.uid === body.uid); if (dup) return { ok: true, duplicate: true, call: dup };
+    const call = { id: demoDb.calls.length + 1, uid: body.uid, ...body, text, status: 'approved', excluded: false, approvedAt: new Date().toISOString(), steps: { ownerDm: true, archive: true, perf: 'registered', manager: 'not_connected' } };
+    demoDb.calls.push(call); return { ok: true, call };
+  }
+  if (action === 'ipreview' || action === 'iconfirm') {
+    const v = validateIdea(body.kind, body.input); if (!v.ok) return { ok: false, errors: v.errors };
+    const text = buildIdeaText(body.kind, body.input, { dateLabel: today });
+    if (action === 'ipreview') return { ok: true, text };
+    const dup = demoDb.ideas.find((c) => c.uid === body.uid); if (dup) return { ok: true, duplicate: true, call: dup };
+    const inp = body.input;
+    const call = { id: demoDb.ideas.length + 1, uid: body.uid, kind: body.kind, payload: inp, text, status: 'confirmed', excluded: false, confirmedAt: new Date().toISOString(),
+      steps: { archive: true, ownerDm: inp.delivery === 'manager' ? true : 'skipped', manager: 'not_connected', perf: body.kind === 'price' || inp.direction === 'WATCH' ? 'excluded' : 'registered' } };
+    demoDb.ideas.push(call); return { ok: true, call };
+  }
+  return { ok: false, error: 'demo' };
+}
 
-// ── 상태 ──
-let last = null;          // 직전 승인 콜 (서버 값)
-let st = null;            // 현재 입력
-let step = 5;
-let uid = null;           // 이번 승인 시도 고유키 (재시도 중복 방지)
+// ── 화면 전환 ──
+const SCREENS = ['Home', 'Edit', 'Preview', 'Done', 'Idea', 'IPreview', 'IDone', 'Records'];
+let view = 'Home';
+function show(v) {
+  view = v;
+  for (const x of SCREENS) { $('v' + x).classList.toggle('hidden', x !== v); const b = $('bar' + x); if (b) b.classList.toggle('hidden', x !== v); }
+  if (TGW && TGW.BackButton) { if (v === 'Home') TGW.BackButton.hide(); else TGW.BackButton.show(); }
+  window.scrollTo(0, 0);
+}
+function goBack() {
+  if (busy) return;
+  if (view === 'Preview') { show('Edit'); render(); }
+  else if (view === 'IPreview') { show('Idea'); }
+  else goHome();
+}
+if (TGW && TGW.BackButton) TGW.BackButton.onClick(goBack);
+
+let state = null;      // 서버 상태(비중콜 이력·종목콜 기록)
 let busy = false;
+function setTitle(t, sub = '') { $('title').textContent = t; $('lastInfo').textContent = sub; }
 
+async function loadState() {
+  const j = await api('GET', 'state').catch((e) => ({ ok: false, error: String(e) }));
+  if (!j.ok) throw new Error(j.error || '불러오기 실패');
+  state = j; last = j.last || null;
+  return j;
+}
+function goHome() {
+  setTitle('🦫 비버 콜봇', DEMO ? '' : '');
+  const ideas = (state && state.ideas) || [];
+  const live = ideas.filter((x) => !x.excluded);
+  const cnt = (k) => live.filter((x) => x.kind === k).length;
+  const w = ((state && state.history) || []).filter((x) => !x.excluded).length;
+  $('homeKpi').innerHTML = `비중<b>${w}</b> 종목<b>${cnt('alpha')}</b> 롱숏<b>${cnt('pair')}</b> 주가<b>${cnt('price')}</b>`;
+  show('Home');
+}
+$('vHome').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const k = b.dataset.go;
+  if (k === 'weight') openWeight(); else openIdea(k);
+});
+const openArchive = () => { const url = `${SITE}/?tab=${encodeURIComponent('콜')}`; if (TGW && TGW.openLink && !DEMO) TGW.openLink(url); else window.open(url, '_blank'); };
+$('perfCard').addEventListener('click', openArchive);
+$('hArchiveBtn').addEventListener('click', openArchive);
+$('recBtn').addEventListener('click', openRecords);
+$('rHomeBtn').addEventListener('click', goHome);
+
+// ═════════ 비중콜 (기존 운영 화면 유지) ═════════
+let last = null, st = null, step = 5, uid = null;
 function fresh() {
   const t = {};
   for (const s of UNIVERSE) t[s.code] = last ? last.target[s.code] ?? 0 : 0;
   return { sectorView: last ? last.sectorView : null, topPick: last ? last.topPick : null, target: t, reasons: {}, comment: '' };
 }
-const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
-
-function show(view) {
-  for (const v of ['Edit', 'Preview', 'Done']) { $('v' + v).classList.toggle('hidden', v !== view); $('bar' + v).classList.toggle('hidden', v !== view); }
-  if (TGW && TGW.BackButton) { if (view === 'Preview') TGW.BackButton.show(); else TGW.BackButton.hide(); }
-  window.scrollTo(0, 0);
+function openWeight() {
+  setTitle('📊 건설/부동산 비중콜', last ? `직전 승인 #${last.id} · ${kst(last.approvedAt)}` : '이전 승인 없음');
+  st = fresh(); $('comment').value = ''; show('Edit'); render();
 }
-
 function render() {
   document.querySelectorAll('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.sectorView));
   document.querySelectorAll('#stepSeg button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === step));
@@ -210,20 +363,16 @@ function render() {
       <td class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'dim'}">${d === null ? '—' : d === 0 ? '0' : (d > 0 ? '+' : '−') + Math.abs(d)}</td></tr>`;
   }).join('');
   $('sumTxt').innerHTML = sum === 100 ? `<span class="ok">100% ✓</span>` : `<span class="bad">${sum}% (${sum > 100 ? '+' : '−'}${Math.abs(sum - 100)}%p)</span>`;
-
   const changed = changedCodes(st.target, last);
   const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.r : null;
   $('reasons').innerHTML = changed.map((c) => `<div class="reason"><label>${esc(nameOf(c))} <i>${last.target[c] ?? 0}% → ${st.target[c]}%</i></label>
     <input type="text" data-r="${c}" maxlength="500" placeholder="변경 근거 (필수)" value="${esc(st.reasons[c] || '')}" class="${(st.reasons[c] || '').trim() ? '' : 'miss'}"></div>`).join('');
   if (keep) { const el = document.querySelector(`input[data-r="${keep}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
   $('noChange').textContent = !last ? '최초 비중 설정입니다. 이전 승인 비중이 없어 변경 근거 입력은 생략됩니다.' : changed.length ? '' : '비중 변경 없음 — 기존 비중 유지로 발송됩니다.';
-
   const v = validateCall(st, last);
   $('draftBtn').disabled = !v.ok || busy;
   $('editErr').textContent = v.ok ? '' : v.errors.join('\n');
 }
-
-// ── 이벤트 ──
 $('viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.sectorView = b.dataset.v; haptic(); render(); });
 $('pickChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.topPick = b.dataset.c; haptic(); render(); });
 $('stepSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; step = Number(b.dataset.s); render(); });
@@ -240,42 +389,31 @@ $('reasons').addEventListener('input', (e) => {
 });
 $('comment').addEventListener('input', (e) => { st.comment = e.target.value; });
 $('resetBtn').addEventListener('click', () => { st = fresh(); $('comment').value = ''; render(); });
-
+$('wHomeBtn').addEventListener('click', goHome);
+const wPayload = () => ({ sectorView: st.sectorView, topPick: st.topPick, target: st.target, reasons: st.reasons, comment: st.comment, prevId: last ? last.id : null });
 $('draftBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('draftBtn').disabled = true; $('prevErr').textContent = '';
-  const j = await api('POST', 'preview', payload()).catch((e) => ({ ok: false, error: String(e) }));
+  const j = await api('POST', 'preview', wPayload()).catch((e) => ({ ok: false, error: String(e) }));
   busy = false;
   if (!j.ok) { $('editErr').textContent = (j.errors || [j.error]).join('\n'); render(); return; }
-  $('previewTxt').textContent = j.text;
-  uid = newUid(); // 초안을 새로 만들 때마다 새 승인 키
-  show('Preview');
+  $('previewTxt').textContent = j.text; uid = newUid(); show('Preview');
 });
-function payload() { return { sectorView: st.sectorView, topPick: st.topPick, target: st.target, reasons: st.reasons, comment: st.comment, prevId: last ? last.id : null }; }
-function backToEdit() { show('Edit'); render(); }
-$('editBtn').addEventListener('click', backToEdit);
-if (TGW && TGW.BackButton) TGW.BackButton.onClick(backToEdit);
-$('copyBtn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('previewTxt').textContent); toast('복사했어요'); } catch { toast('복사 실패 — 길게 눌러 선택하세요'); }
-});
+$('editBtn').addEventListener('click', () => { show('Edit'); render(); });
+$('copyBtn').addEventListener('click', () => copyText($('previewTxt').textContent));
 $('approveBtn').addEventListener('click', async () => {
   if (busy) return;
-  const go = await confirmBox('이 비중콜을 최종 승인할까요?\n본인 DM 발송과 아카이브 저장이 진행됩니다.');
-  if (!go) return;
+  if (!(await confirmBox('이 비중콜을 최종 승인할까요?\n본인 DM 발송과 아카이브 저장이 진행됩니다.'))) return;
   busy = true; $('approveBtn').disabled = true; $('approveBtn').textContent = '처리 중…'; $('prevErr').textContent = '';
-  const j = await api('POST', 'approve', { ...payload(), uid }).catch((e) => ({ ok: false, error: String(e) }));
+  const j = await api('POST', 'approve', { ...wPayload(), uid }).catch((e) => ({ ok: false, error: String(e) }));
   busy = false; $('approveBtn').disabled = false; $('approveBtn').textContent = '최종 승인';
   if (!j.ok) { $('prevErr').textContent = (j.errors || [j.error]).join('\n') + '\n다시 누르면 같은 승인으로 재시도하며 중복 발송되지 않습니다.'; return; }
-  done(j.call, j.duplicate);
+  wDone(j.call, j.duplicate);
 });
-$('archiveBtn').addEventListener('click', () => {
-  const url = `${SITE}/?tab=${encodeURIComponent('콜')}`;
-  if (TGW && TGW.openLink && !DEMO) TGW.openLink(url); else window.open(url, '_blank');
-});
-$('closeBtn').addEventListener('click', () => { if (TGW && TGW.close && !DEMO) TGW.close(); else boot(); });
-
-function done(call, dup) {
+$('archiveBtn').addEventListener('click', openArchive);
+$('closeBtn').addEventListener('click', async () => { try { await loadState(); } catch {} goHome(); });
+function wDone(call, dup) {
   const s = call.steps || {};
-  const row = (label, state, txt) => `<li><span>${label}</span><span class="s-${state}">${txt}</span></li>`;
+  const row = (label, state, t) => `<li><span>${label}</span><span class="s-${state}">${t}</span></li>`;
   $('doneId').textContent = `#${call.id}${dup ? ' · 이미 처리된 승인' : ''}`;
   $('steps').innerHTML = [
     row('본인 텔레그램 DM', s.ownerDm ? 'ok' : 'no', s.ownerDm ? '완료' : '실패'),
@@ -283,11 +421,243 @@ function done(call, dup) {
     row('성과 추적 등록', s.perf === 'registered' ? 'ok' : 'na', s.perf === 'registered' ? '등록 (다음 거래일 시가 기준)' : '미등록'),
     row('매니저 전송', 'na', '미연결'),
   ].join('');
-  $('doneHint').textContent = call.status === 'partial' ? '일부 단계가 실패했습니다. 실패한 단계만 확인해 주세요. 같은 승인을 다시 누르면 중복 저장되지 않습니다.' : '다음 비중콜은 이번에 승인된 비중을 불러옵니다.';
-  last = { id: call.id, target: call.target, sectorView: call.sectorView, topPick: call.topPick };
+  $('doneHint').textContent = call.status === 'partial' ? '일부 단계가 실패했습니다. 같은 승인을 다시 누르면 중복 저장되지 않습니다.' : '다음 비중콜은 이번에 승인된 비중을 불러옵니다.';
+  last = { id: call.id, target: call.target, sectorView: call.sectorView, topPick: call.topPick, approvedAt: call.approvedAt };
   show('Done');
 }
 
+// ═════════ 종목콜 · 롱숏콜 · 주가콜 ═════════
+let ik = null, inp = null, iuid = null, tpOpen = false, tpTab = 'fund';
+const blankIdea = (k) => ({
+  delivery: 'private', tags: [], theme: '',
+  ...(k === 'alpha' ? { security: null, direction: null, horizon: null, conviction: null, thesis: '', diff: '', catalyst: '', invalidation: '', ref: null, refMode: 'auto', target: '' } : {}),
+  ...(k === 'pair' ? { long: null, short: null, horizon: null, conviction: null, thesis: '', catalyst: '', invalidation: '' } : {}),
+  ...(k === 'price' ? { security: null, changePct: '', relPct: '', changeMode: 'manual', asOf: '', facts: '', inference: '', judgment: '', response: null, extra: '' } : {}),
+});
+function openIdea(k) {
+  ik = k; inp = blankIdea(k); tpOpen = false; tpTab = 'fund';
+  setTitle(`${{ alpha: '🎯', pair: '⚖️', price: '⚡' }[k]} ${IDEA_KINDS[k]}`, IDEA_EN[k]);
+  $('ideaErr').textContent = ''; show('Idea'); renderIdea();
+}
+const seg = (key, opts, cls = '') => `<div class="seg sm ${cls}" data-seg="${key}">${opts.map((o) => `<button type="button" data-v="${o}" class="${inp[key] === o ? 'on' : ''} d-${o}">${o}</button>`).join('')}</div>`;
+const area = (key, label, req, ph = '') => `<div class="fld"><label>${label}${req ? ' <em>필수</em>' : ''}</label><textarea data-k="${key}" maxlength="2000" placeholder="${ph}">${esc(inp[key])}</textarea></div>`;
+function secBox(key, label) {
+  const s = inp[key];
+  const body = s ? `<div class="chip"><span>${esc(s.name)} <small>${esc(s.code)} · ${esc(s.market)} · ${esc(s.exchange || '미확인')} · ${esc(s.currency || '')}</small>${s.verified === false ? ' <small class="warn">검증 대기</small>' : ''}</span><button type="button" data-clear="${key}">변경</button></div>`
+    : `<input type="text" data-search="${key}" placeholder="종목명·코드·티커 검색" autocomplete="off"><div class="res hidden" data-res="${key}"></div>
+       <div class="hint hidden" data-nf="${key}">검색 결과가 없습니다. 직접 등록하면 「검증 대기」로 저장됩니다.
+         <div class="manual"><input type="text" data-mcode="${key}" placeholder="코드/티커"><input type="text" data-mname="${key}" placeholder="종목명"><select data-mmkt="${key}"><option>KR</option><option>US</option><option>JP</option><option>HK</option><option>CN</option><option>TW</option></select></div>
+         <button type="button" class="btn sm" style="margin-top:6px;padding:8px 12px" data-madd="${key}">직접 등록</button></div>`;
+  return `<div class="fld sec" data-sec="${key}"><label>${label} <em>필수</em></label>${body}</div>`;
+}
+function tagPicker() {
+  const sel = { tags: inp.tags, theme: inp.theme };
+  const g = TAG_GROUPS.find((x) => x.id === tpTab);
+  const tabs = TAG_GROUPS.map((x) => { const n = inp.tags.filter((t) => TAG_GROUP[t] === x.id).length; return `<button type="button" data-tab="${x.id}" class="${x.id === tpTab ? 'on' : ''}">${x.label}${n ? `<sup>${n}</sup>` : ''}</button>`; }).join('');
+  const full = inp.tags.length >= MAX_TAGS;
+  const rows = g.tags.map(([id, l]) => {
+    const on = inp.tags.includes(id), dis = !on && full;
+    return `<label class="tp-row${dis ? ' dis' : ''}"><input type="checkbox" data-tag="${id}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}>${l}</label>` +
+      (id === THEME_TAG && on ? `<div class="tp-theme"><input type="text" data-theme="1" maxlength="60" placeholder="세부 테마 (예: 사이버보안)" value="${esc(inp.theme)}"></div>` : '');
+  }).join('');
+  return `<div class="fld"><label>투자 유형 <em>필수</em></label><div class="tp${tpOpen ? ' open' : ''}" id="tp"><button type="button" class="tp-head" id="tpHead">투자 유형<span id="tpSum">${esc(tagSummary(sel))}</span><b class="arr">▾</b></button>
+    <div class="tp-body${tpOpen ? '' : ' hidden'}"><div class="tp-tabs">${tabs}</div><div class="tp-list">${rows}</div></div></div></div>`;
+}
+function refBox() {
+  const q = inp.security && inp.security.quote;
+  const auto = q && inp.refMode === 'auto';
+  const tr = targetReturn(inp.direction, Number(auto ? q.price : inp.ref && inp.ref.price), Number(inp.target));
+  return `<div class="fld"><label>기준 가격 <span style="color:var(--paper-dim)">선택</span></label>
+    ${q ? `<div class="seg sm" data-refmode="1"><button type="button" data-v="auto" class="${inp.refMode === 'auto' ? 'on' : ''}">시세 자동</button><button type="button" data-v="manual" class="${inp.refMode === 'manual' ? 'on' : ''}">직접 입력</button></div>` : ''}
+    ${auto ? `<div class="hint">${Number(q.price).toLocaleString('en-US')} · ${esc(q.asOf)} · ${esc(q.source)}</div>`
+      : `<div class="manual" style="grid-template-columns:1fr 1fr 1fr"><input type="text" inputmode="decimal" data-ref="price" placeholder="가격" value="${esc(inp.ref && inp.ref.price != null ? inp.ref.price : '')}"><input type="text" data-ref="asOf" placeholder="시점 (예: 12/8 종가)" value="${esc(inp.ref && inp.ref.asOf || '')}"><input type="text" data-ref="source" placeholder="출처" value="${esc(inp.ref && inp.ref.source || '')}"></div>${q ? '' : '<div class="hint">시세 자동 연결이 없어 직접 입력합니다. 성과 시작가는 이 값이 아니라 확정 후 첫 거래일 시가입니다.</div>'}`}
+  </div>
+  ${inp.direction !== 'WATCH' ? `<div class="fld"><label>목표 가격 <span style="color:var(--paper-dim)">선택</span></label><input type="text" inputmode="decimal" data-k="target" placeholder="목표 가격" value="${esc(inp.target)}"><div class="hint" id="trTxt">${tr != null ? `방향 기준 목표 수익률 ${tr > 0 ? '+' : ''}${tr.toFixed(2)}%` : ''}</div></div>` : ''}`;
+}
+function renderIdea() {
+  const k = ik;
+  let h = `<div class="card"><div class="fld"><label>저장 방식</label><div class="seg sm" data-seg="delivery"><button type="button" data-v="private" class="${inp.delivery === 'private' ? 'on' : ''}">🔒 개인 기록</button><button type="button" data-v="manager" class="${inp.delivery === 'manager' ? 'on' : ''}">📨 매니저 전달용 초안</button></div>
+    <div class="hint">${inp.delivery === 'manager' ? '확정 시 본인 DM으로 전달용 문구를 보내고 비공개 저장합니다. 매니저 자동 전송은 미연결.' : '외부 전송 없이 비공개로만 저장합니다. 성과 추적은 동일하게 됩니다.'}</div></div></div>`;
+  if (k === 'alpha') {
+    h += `<div class="card">${secBox('security', '종목')}<div class="fld"><label>방향 <em>필수</em></label>${seg('direction', DIRS)}</div>${tagPicker()}
+      <div class="fld"><label>기간 <em>필수</em></label>${seg('horizon', Object.keys(HORIZONS))}</div><div class="fld"><label>확신도 <em>필수</em></label>${seg('conviction', CONVICTIONS)}</div></div>
+      <div class="card">${area('thesis', '핵심 투자 논리', true)}${area('diff', '시장과 다른 시각', false)}${area('catalyst', '촉매', false)}${area('invalidation', '판단 철회 조건', false)}</div>
+      <div class="card">${refBox()}</div>`;
+  } else if (k === 'pair') {
+    h += `<div class="card">${secBox('long', 'LONG')}${secBox('short', 'SHORT')}${tagPicker()}
+      <div class="fld"><label>기간 <em>필수</em></label>${seg('horizon', Object.keys(HORIZONS))}</div><div class="fld"><label>확신도 <em>필수</em></label>${seg('conviction', CONVICTIONS)}</div></div>
+      <div class="card">${area('thesis', '상대성과 차별화 근거', true)}${area('catalyst', '촉매', false)}${area('invalidation', '판단 철회 조건', false)}</div>
+      <div class="hint">성과: Long 수익률 − Short 수익률(%p)과 50/50 동일 명목 모의 수익률을 따로 표시합니다. 통화가 다른 페어는 미산출.</div>`;
+  } else {
+    const q = inp.security && inp.security.quote;
+    h += `<div class="card">${secBox('security', '종목')}
+      <div class="fld"><label>주가 등락률 % <em>필수</em>${q && q.chg1d != null ? ` <span style="color:var(--paper-dim)">· 시세 ${q.chg1d > 0 ? '+' : ''}${Number(q.chg1d).toFixed(2)}% (${esc(q.asOf)})</span>` : ''}</label>
+        <div class="manual" style="grid-template-columns:1fr 1fr"><input type="text" inputmode="decimal" data-k="changePct" placeholder="예: -6.5" value="${esc(inp.changePct)}"><input type="text" inputmode="decimal" data-k="relPct" placeholder="업종 대비 %p (선택)" value="${esc(inp.relPct)}"></div>
+        <div class="hint">${inp.changeMode === 'auto' ? '시세 자동 입력값' : '직접 입력값으로 기록됩니다'}</div></div></div>
+      <div class="card">${area('facts', '움직임 배경 — 확인된 사실', true)}${area('inference', '추정 · 미확인', false)}${area('judgment', '현재 판단', true)}
+        <div class="fld"><label>대응 <em>필수</em></label>${seg('response', RESPONSES)}</div>${area('extra', '추가 의견', false)}</div>
+      <div class="hint">주가콜은 이벤트 기록이며 방향성 적중률에 넣지 않습니다.</div>`;
+  }
+  $('ideaForm').innerHTML = h;
+  validateIdeaUi();
+}
+function ideaInput() {
+  const x = { ...inp };
+  if (ik === 'alpha') {
+    const q = inp.security && inp.security.quote;
+    x.ref = q && inp.refMode === 'auto' ? { price: q.price, mode: 'auto', asOf: q.asOf, source: q.source }
+      : (inp.ref && inp.ref.price !== '' && inp.ref.price != null ? { price: Number(inp.ref.price), mode: 'manual', asOf: inp.ref.asOf || '', source: inp.ref.source || '' } : null);
+    x.target = inp.target === '' ? null : Number(inp.target);
+    if (x.direction === 'WATCH') x.target = null;
+    delete x.refMode;
+  }
+  if (ik === 'price') { x.changePct = inp.changePct === '' ? '' : Number(inp.changePct); x.relPct = inp.relPct === '' ? '' : Number(inp.relPct); }
+  for (const k of ['security', 'long', 'short']) if (x[k]) { const { quote, ...rest } = x[k]; x[k] = rest; }
+  return x;
+}
+function validateIdeaUi() {
+  const v = validateIdea(ik, ideaInput());
+  $('iDraftBtn').disabled = !v.ok || busy;
+  $('ideaErr').textContent = v.ok ? '' : v.errors.join('\n');
+}
+// 입력 이벤트
+const form = $('ideaForm');
+form.addEventListener('click', async (e) => {
+  if (tpOpen && !e.target.closest('#tp') && e.target.closest('button')) tpOpen = false; // 다른 버튼 → 선택 유지한 채 접힘
+  const sb = e.target.closest('[data-seg] button');
+  if (sb) { const key = sb.closest('[data-seg]').dataset.seg; inp[key] = sb.dataset.v; if (key === 'direction' && inp.direction === 'WATCH') inp.target = ''; collapseTp(); haptic(); renderIdea(); return; }
+  const rb = e.target.closest('[data-refmode] button'); if (rb) { inp.refMode = rb.dataset.v; renderIdea(); return; }
+  if (e.target.closest('#tpHead')) { tpOpen = !tpOpen; renderIdea(); return; }
+  const tb = e.target.closest('[data-tab]'); if (tb) { tpTab = tb.dataset.tab; renderIdea(); return; }
+  const cb = e.target.closest('input[data-tag]');
+  if (cb) { const r = toggleTag({ tags: inp.tags, theme: inp.theme }, cb.dataset.tag); inp.tags = r.tags; inp.theme = r.theme; haptic(); renderIdea(); if (cb.dataset.tag === THEME_TAG && inp.tags.includes(THEME_TAG)) { const t = form.querySelector('input[data-theme]'); if (t) t.focus(); } return; }
+  const cl = e.target.closest('[data-clear]'); if (cl) { inp[cl.dataset.clear] = null; if (ik === 'price') inp.changeMode = 'manual'; renderIdea(); const i = form.querySelector(`[data-search="${cl.dataset.clear}"]`); if (i) i.focus(); return; }
+  const pick = e.target.closest('[data-pick]');
+  if (pick) {
+    const key = pick.dataset.key, s = searchHits[key][Number(pick.dataset.pick)];
+    inp[key] = { ...s, verified: true };
+    if (ik === 'price' && s.quote && s.quote.chg1d != null) { inp.changePct = Number(s.quote.chg1d.toFixed(2)); inp.changeMode = 'auto'; inp.asOf = s.quote.asOf; }
+    if (ik === 'alpha') inp.refMode = s.quote ? 'auto' : 'manual';
+    renderIdea(); return;
+  }
+  const ma = e.target.closest('[data-madd]');
+  if (ma) {
+    const key = ma.dataset.madd;
+    const code = form.querySelector(`[data-mcode="${key}"]`).value.trim(), name = form.querySelector(`[data-mname="${key}"]`).value.trim(), market = form.querySelector(`[data-mmkt="${key}"]`).value;
+    if (!code || !name) { $('ideaErr').textContent = '코드와 종목명을 모두 입력하세요'; return; }
+    inp[key] = { code, name, market, exchange: '미확인', currency: { KR: 'KRW', US: 'USD', JP: 'JPY', HK: 'HKD', CN: 'CNY', TW: 'TWD' }[market], verified: false, quote: null };
+    if (ik === 'alpha') inp.refMode = 'manual';
+    renderIdea();
+  }
+});
+const searchHits = {};
+let searchTimer = null;
+form.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.search) {
+    const key = t.dataset.search, q = t.value.trim();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      const box = form.querySelector(`[data-res="${key}"]`), nf = form.querySelector(`[data-nf="${key}"]`);
+      if (!box) return;
+      if (!q) { box.classList.add('hidden'); nf.classList.add('hidden'); return; }
+      const j = await api('GET', 'search', null, '&q=' + encodeURIComponent(q)).catch(() => ({ ok: false }));
+      const hits = (j.results || []).filter((s) => !(ik === 'pair' && ((key === 'long' && inp.short && inp.short.code === s.code && inp.short.market === s.market) || (key === 'short' && inp.long && inp.long.code === s.code && inp.long.market === s.market))));
+      searchHits[key] = hits;
+      box.innerHTML = hits.map((s, i) => `<button type="button" data-key="${key}" data-pick="${i}">${esc(s.name)}<small>${esc(s.code)} · ${esc(s.market)}${s.en && s.en !== s.name ? ' · ' + esc(s.en) : ''}</small></button>`).join('');
+      box.classList.toggle('hidden', !hits.length); nf.classList.toggle('hidden', hits.length > 0);
+    }, 220);
+    return;
+  }
+  if (t.dataset.theme) { inp.theme = t.value; $('tpSum').textContent = tagSummary({ tags: inp.tags, theme: inp.theme }); validateIdeaUi(); return; }
+  if (t.dataset.ref) { inp.ref = { ...(inp.ref || {}), [t.dataset.ref]: t.value }; updTr(); validateIdeaUi(); return; }
+  if (t.dataset.k) {
+    inp[t.dataset.k] = t.value;
+    if (t.dataset.k === 'changePct') inp.changeMode = 'manual';
+    if (t.dataset.k === 'target') updTr();
+    validateIdeaUi();
+  }
+});
+function updTr() {
+  const el = $('trTxt'); if (!el) return;
+  const q = inp.security && inp.security.quote;
+  const ref = q && inp.refMode === 'auto' ? q.price : Number(inp.ref && inp.ref.price);
+  const tr = targetReturn(inp.direction, ref, Number(inp.target));
+  el.textContent = tr != null ? `방향 기준 목표 수익률 ${tr > 0 ? '+' : ''}${tr.toFixed(2)}%` : '';
+}
+// 유형 선택창: 다른 입력 항목으로 이동하면 자동 접힘 (선택 유지)
+function collapseTp() { if (tpOpen) { tpOpen = false; const tp = $('tp'); if (tp) { tp.classList.remove('open'); tp.querySelector('.tp-body').classList.add('hidden'); } } }
+// 글자 입력칸으로 이동할 때만 focusin으로 접는다(버튼은 클릭 처리 후 접어 클릭 위치가 밀리지 않게)
+form.addEventListener('focusin', (e) => { if (tpOpen && !e.target.closest('#tp') && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) collapseTp(); });
+
+$('iHomeBtn').addEventListener('click', goHome);
+$('iHomeBtn2').addEventListener('click', async () => { try { await loadState(); } catch {} goHome(); });
+$('iDraftBtn').addEventListener('click', async () => {
+  if (busy) return; busy = true; $('iDraftBtn').disabled = true; $('ipErr').textContent = '';
+  const j = await api('POST', 'ipreview', { kind: ik, input: ideaInput() }).catch((e) => ({ ok: false, error: String(e) }));
+  busy = false;
+  if (!j.ok) { $('ideaErr').textContent = (j.errors || [j.error]).join('\n'); validateIdeaUi(); return; }
+  $('ipText').textContent = j.text;
+  $('ipMode').textContent = inp.delivery === 'manager' ? '📨 매니저 전달용 · 미발송' : '🔒 개인 기록 · 미저장';
+  const unv = (j.securities || []).some((s) => s && s.verified === false);
+  $('ipHint').textContent = (inp.delivery === 'manager' ? '확정 시: 비공개 저장 → 본인 DM으로 전달용 문구. ' : '확정 시: 비공개 저장만(외부 전송 없음). ') + (unv ? '직접 등록 종목은 「검증 대기」로 저장되고 성과는 대기합니다.' : '');
+  iuid = newUid(); show('IPreview');
+});
+$('iEditBtn').addEventListener('click', () => show('Idea'));
+$('iCopyBtn').addEventListener('click', () => copyText($('ipText').textContent));
+$('iConfirmBtn').addEventListener('click', async () => {
+  if (busy) return;
+  if (!(await confirmBox(`이 ${IDEA_KINDS[ik]}을 확정 기록할까요?\n확정 기록은 수정되지 않고, 정정은 새 기록으로 남깁니다.`))) return;
+  busy = true; $('iConfirmBtn').disabled = true; $('iConfirmBtn').textContent = '처리 중…';
+  const j = await api('POST', 'iconfirm', { kind: ik, input: ideaInput(), uid: iuid }).catch((e) => ({ ok: false, error: String(e) }));
+  busy = false; $('iConfirmBtn').disabled = false; $('iConfirmBtn').textContent = '확정 기록';
+  if (!j.ok) { $('ipErr').textContent = (j.errors || [j.error]).join('\n') + '\n다시 누르면 같은 기록으로 재시도하며 중복 저장되지 않습니다.'; return; }
+  const c = j.call, s = c.steps || {};
+  const row = (l, st2, t) => `<li><span>${l}</span><span class="s-${st2}">${t}</span></li>`;
+  $('idId').textContent = `${IDEA_KINDS[c.kind]} #${c.id}${j.duplicate ? ' · 이미 처리됨' : ''}`;
+  $('iSteps').innerHTML = [
+    row('비버의 아카이브 콜 (비공개)', s.archive ? 'ok' : 'no', s.archive ? '완료' : '실패'),
+    row('본인 DM (전달용 문구)', s.ownerDm === 'skipped' ? 'na' : s.ownerDm ? 'ok' : 'no', s.ownerDm === 'skipped' ? '개인 기록 · 보내지 않음' : s.ownerDm ? '완료' : '실패'),
+    row('성과 추적', s.perf === 'registered' ? 'ok' : 'na', s.perf === 'registered' ? '등록 (확정 후 첫 거래일 시가 기준)' : '제외 (이벤트·WATCH)'),
+    row('매니저 전송', 'na', '미연결'),
+  ].join('');
+  $('iHint').textContent = c.status === 'partial' ? '일부 단계가 실패했습니다.' : '';
+  if (state) state.ideas = [c, ...(state.ideas || [])];
+  show('IDone');
+});
+$('iArchiveBtn').addEventListener('click', openArchive);
+
+// ═════════ 내 기록 · 테스트 제외 ═════════
+async function openRecords() {
+  setTitle('🗂 내 기록', '테스트 제외 표시');
+  show('Records'); $('recList').innerHTML = '<div class="hint">불러오는 중…</div>';
+  try { await loadState(); } catch (e) { $('recList').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const rows = [
+    ...(state.history || []).map((c) => ({ table: 'weight', id: c.id, at: c.approvedAt, label: `비중콜 #${c.id}`, sub: `${c.sectorView} · ★ ${nameOf(c.topPick)}`, ex: c.excluded })),
+    ...(state.ideas || []).map((c) => ({ table: 'idea', id: c.id, at: c.confirmedAt, label: `${IDEA_KINDS[c.kind]} #${c.id}`, sub: ideaSub(c), ex: c.excluded })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at));
+  $('recList').innerHTML = rows.length ? rows.map((r) => `<div class="rec${r.ex ? ' ex' : ''}"><span><span class="t">${esc(r.label)} · ${esc(r.sub)}</span><br><span class="m">${kst(r.at)} KST</span></span>
+    <label><input type="checkbox" data-mark="${r.table}:${r.id}" ${r.ex ? 'checked' : ''}>테스트</label></div>`).join('') : '<div class="hint">기록이 없습니다.</div>';
+}
+function ideaSub(c) {
+  const p = c.payload || {};
+  if (c.kind === 'alpha') return `${p.direction} ${p.security ? p.security.name : ''}`;
+  if (c.kind === 'pair') return `L ${p.long ? p.long.name : ''} / S ${p.short ? p.short.name : ''}`;
+  return `${p.security ? p.security.name : ''} ${p.response || ''}`;
+}
+$('recList').addEventListener('change', async (e) => {
+  const cb = e.target.closest('input[data-mark]'); if (!cb) return;
+  const [table, id] = cb.dataset.mark.split(':');
+  cb.disabled = true;
+  const j = await api('POST', 'mark', { table, id: Number(id), excluded: cb.checked }).catch(() => ({ ok: false }));
+  cb.disabled = false;
+  if (!j.ok) { cb.checked = !cb.checked; toast('변경 실패'); return; }
+  cb.closest('.rec').classList.toggle('ex', cb.checked);
+  try { await loadState(); } catch {} // 직전 비중·홈 집계에 바로 반영
+});
+
+// ── 공통 ──
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch { toast('복사 실패 — 길게 눌러 선택하세요'); } }
 function haptic() { try { TGW && TGW.HapticFeedback && TGW.HapticFeedback.selectionChanged(); } catch {} }
 function toast(t) { if (TGW && TGW.showAlert && !DEMO) TGW.showAlert(t); else { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#352919;border:1px solid #3a2d1f;color:#efe5d3;padding:8px 14px;border-radius:9px;font-size:13px;z-index:9'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } }
 function confirmBox(t) {
@@ -295,7 +665,7 @@ function confirmBox(t) {
     if (TGW && TGW.showConfirm && !DEMO) { try { TGW.showConfirm(t, (ok) => res(Boolean(ok))); return; } catch {} }
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:24px';
-    o.innerHTML = `<div style="background:#2b2117;border:1px solid #3a2d1f;border-radius:12px;padding:16px;max-width:320px;width:100%"><p style="white-space:pre-line;font-size:14px;margin-bottom:14px">${esc(t)}</p><div style="display:flex;gap:8px"><button class="btn" data-a="0">취소</button><button class="btn go" data-a="1">승인</button></div></div>`;
+    o.innerHTML = `<div style="background:#2b2117;border:1px solid #3a2d1f;border-radius:12px;padding:16px;max-width:320px;width:100%"><p style="white-space:pre-line;font-size:14px;margin-bottom:14px">${esc(t)}</p><div style="display:flex;gap:8px"><button class="btn" data-a="0">취소</button><button class="btn go" data-a="1">확인</button></div></div>`;
     o.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; o.remove(); res(b.dataset.a === '1'); });
     document.body.appendChild(o);
   });
@@ -304,14 +674,10 @@ function confirmBox(t) {
 async function boot() {
   if (TGW) { try { TGW.ready(); TGW.expand(); TGW.setHeaderColor && TGW.setHeaderColor('#201811'); TGW.setBackgroundColor && TGW.setBackgroundColor('#201811'); } catch {} }
   $('demoNote').classList.toggle('hidden', !DEMO);
-  $('loading').classList.remove('hidden'); show('Edit'); $('vEdit').classList.add('hidden');
-  const j = await api('GET', 'state').catch((e) => ({ ok: false, error: String(e) }));
-  if (!j.ok) { $('loading').textContent = `불러오기 실패: ${j.error || '알 수 없는 오류'}`; return; }
-  last = j.last || null;
-  $('lastInfo').textContent = last ? `직전 승인 #${last.id} · ${new Date(new Date(last.approvedAt).getTime() + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ')}` : '이전 승인 없음';
-  st = fresh(); $('comment').value = '';
-  $('loading').classList.add('hidden'); $('vEdit').classList.remove('hidden');
-  render();
+  try { await loadState(); } catch (e) { $('loading').textContent = `불러오기 실패: ${e.message}`; return; }
+  $('loading').classList.add('hidden');
+  const go = new URLSearchParams(location.search).get('go');
+  if (go === 'weight') openWeight(); else if (IDEA_KINDS[go]) openIdea(go); else goHome();
 }
 boot();
 </script>

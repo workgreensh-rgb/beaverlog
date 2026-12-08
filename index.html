@@ -445,6 +445,22 @@
   .wc-h .t { color: var(--paper-dim); margin-right: 6px; }
   .wc-h pre { display: none; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; background: #1a130d; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
   .wc-h.open pre { display: block; }
+  .tr-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .tr-kpi div { background: #1a130d; border-radius: 9px; padding: 8px 10px; }
+  .tr-kpi b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; } .tr-kpi span { font-size: 11px; color: var(--paper-dim); }
+  @media (max-width: 600px) { .tr-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tr-f { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .tr-f button { background: transparent; border: 1px solid var(--log-edge); color: var(--paper-dim); border-radius: 999px; padding: 3px 11px; font-size: 12px; cursor: pointer; }
+  .tr-f button.on { background: var(--moss); border-color: var(--moss); color: #15110b; }
+  .tr-i { border-top: 1px solid var(--log-edge); padding: 7px 0; font-size: 12.5px; cursor: pointer; }
+  .tr-i .h { display: flex; justify-content: space-between; gap: 8px; }
+  .tr-i .tg { color: var(--paper-dim); font-size: 11.5px; }
+  .tr-i .pf { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tr-i pre { display: none; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; background: #1a130d; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .tr-i.open pre { display: block; }
+  .tr-brk { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .tr-brk th { text-align: right; color: var(--paper-dim); font-weight: 400; padding: 2px 4px; } .tr-brk th:first-child, .tr-brk td:first-child { text-align: left; }
+  .tr-brk td { text-align: right; padding: 3px 4px; border-top: 1px solid var(--log-edge); }
   .wc-leg { font-size: 11px; color: var(--paper-dim); display: flex; gap: 10px; margin-top: 4px; }
   .wc-leg span::before { content: ''; display: inline-block; width: 10px; height: 2px; margin-right: 4px; vertical-align: middle; background: var(--c); }
 </style>
@@ -800,6 +816,54 @@
     const el = document.getElementById('wcHub');
     if (el) el.innerHTML = wcHtml();
   }
+  // ── 통합 Track Record (종목·롱숏·주가콜) ──
+  const kst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  let trType = '전체';
+  const TR_KIND = { weight: '비중콜', alpha: '종목콜', pair: '롱숏콜', price: '주가콜' };
+  function trEval(c, pf) {
+    // 평가 완료 = 지정 기간(거래일) 종가까지 도달한 방향성 콜. WATCH·주가콜·테스트·미확정 제외
+    const p = c.payload || {};
+    if (c.excluded || c.status !== 'confirmed' || c.kind === 'price' || (c.kind === 'alpha' && p.direction === 'WATCH')) return null;
+    if (!pf || pf.status !== 'ok') return { evaluated: false, why: pf ? pf.status : 'none' };
+    const h = pf.horizonDays, v = pf.points[h];
+    if (v == null) return { evaluated: false, why: 'running' };
+    return { evaluated: true, ret: c.kind === 'pair' ? v.spread : v };
+  }
+  function trHtml(d) {
+    const C = wcCore, ideas = d.ideas || [], byId = (d.ideaPerf && d.ideaPerf.byId) || {};
+    const live = ideas.filter((c) => !c.excluded && c.status === 'confirmed');
+    const wLive = (d.history || []).filter((c) => !c.excluded && (c.status === 'approved' || c.status === 'partial'));
+    const items = live.map((c) => ({ c, e: trEval(c, byId[c.id]) }));
+    const alphaE = items.filter((x) => x.c.kind === 'alpha' && x.e && x.e.evaluated).map((x) => ({ evaluated: true, ret: x.e.ret }));
+    const pairE = items.filter((x) => x.c.kind === 'pair' && x.e && x.e.evaluated).map((x) => ({ evaluated: true, ret: x.e.ret }));
+    const st = C.trackStats(alphaE), sp = C.trackStats(pairE);
+    const pct = (v, d2 = 1) => v == null ? '—' : `${v.toFixed(d2)}%`;
+    const kpi = `<div class="tr-kpi"><div><span>누적 기록</span><b>${wLive.length + live.length}</b></div><div><span>평가 완료 (종목콜)</span><b>${st.n}</b></div>
+      <div><span>적중률 (종목콜)</span><b>${pct(st.hitRate, 0)}</b></div><div><span>평균 이익/손실 비율</span><b>${st.payoff == null ? '—' : st.payoff.toFixed(2)}</b></div></div>` +
+      `<div class="wc-empty" style="padding:0 0 8px">${d.priceSource ? '' : '가격 출처 미연결(ATLAS_PIN) — 성과는 기록만 하고 미산출. '}적중률·손익비는 지정 기간에 도달한 LONG/SHORT 종목콜만 · 롱숏콜 ${sp.n}건 별도(스프레드 적중 ${pct(sp.hitRate, 0)}) · WATCH·주가콜·테스트 제외${st.n && st.small ? ' · 표본 10건 미만이라 참고용' : ''}</div>`;
+    const counts = { 전체: wLive.length + live.length, 비중콜: wLive.length, 종목콜: live.filter((c) => c.kind === 'alpha').length, 롱숏콜: live.filter((c) => c.kind === 'pair').length, 주가콜: live.filter((c) => c.kind === 'price').length };
+    const filt = `<div class="tr-f" id="trF">${Object.keys(counts).map((k) => `<button type="button" data-t="${k}" class="${k === trType ? 'on' : ''}">${k} ${counts[k]}</button>`).join('')}</div>`;
+    // 세부 분석 (평가 완료 종목콜 기준, 대표 유형으로 집계해 중복 없음)
+    const ev = items.filter((x) => x.c.kind === 'alpha' && x.e && x.e.evaluated);
+    const grp = (keyFn) => { const m = new Map(); for (const x of ev) { const k = keyFn(x.c); if (!m.has(k)) m.set(k, []); m.get(k).push({ evaluated: true, ret: x.e.ret }); } return [...m.entries()].map(([k, a]) => [k, C.trackStats(a)]); };
+    const brkRows = [['방향', grp((c) => c.payload.direction)], ['기간', grp((c) => c.payload.horizon)], ['확신도', grp((c) => c.payload.conviction)], ['대표 유형', grp((c) => C.TAG_LABEL[c.primaryTag] || '—')]]
+      .flatMap(([g, rows]) => rows.map(([k, s2]) => `<tr><td>${g} · ${esc(k)}</td><td>${s2.n}</td><td>${pct(s2.hitRate, 0)}</td><td>${s2.n ? pct((s2.avgWin || 0) * s2.wins / s2.n + (s2.avgLoss || 0) * s2.losses / s2.n, 2) : '—'}</td></tr>`)).join('');
+    const brk = brkRows ? `<table class="tr-brk"><tr><th>구분</th><th>표본</th><th>적중률</th><th>평균</th></tr>${brkRows}</table>` : '';
+    const list = items.filter((x) => trType === '전체' || TR_KIND[x.c.kind] === trType).map(({ c, e }) => {
+      const p = c.payload || {}, pf = byId[c.id];
+      const head = c.kind === 'alpha' ? `${p.direction} ${esc(p.security && p.security.name)}` : c.kind === 'pair' ? `L ${esc(p.long && p.long.name)} / S ${esc(p.short && p.short.name)}` : `${esc(p.security && p.security.name)} · ${esc(p.response)}`;
+      const meta = c.kind === 'price' ? `등락 ${p.changePct > 0 ? '+' : ''}${p.changePct}% · 이벤트 기록` : `${esc(p.horizon)} · ${esc(p.conviction)} · ${(c.tags || []).map((t, i) => esc(C.TAG_LABEL[t]) + (i === 0 ? '(대표)' : '')).join(', ')}`;
+      let perf = '';
+      if (c.kind !== 'price' && !(c.kind === 'alpha' && p.direction === 'WATCH')) {
+        if (pf && pf.status === 'ok') perf = C.CHECKPOINTS.map((n) => { const v = pf.points[n]; const x = c.kind === 'pair' ? (v && v.spread) : v; return `${n}D ${x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(1) + (c.kind === 'pair' ? '%p' : '%')}`; }).join(' · ');
+        else perf = { pending: '유효일 전', no_prices: '가격 없음', no_market: '해외 · 미산출', cross_ccy: '통화 상이 · 미산출', no_open: '시가 없음' }[pf && pf.status] || '미산출';
+      } else perf = c.kind === 'price' ? '방향성 평가 제외' : 'WATCH · 평가 제외';
+      return `<div class="tr-i"><div class="h"><span><span class="t">${TR_KIND[c.kind]} #${c.id}</span> ${head}${p.delivery === 'manager' ? ' 📨' : ' 🔒'}</span><span class="pf">${perf}</span></div>
+        <div class="tg">${kst(c.confirmedAt)} · ${meta}${e && e.evaluated ? ` · 평가 ${e.ret > 0 ? '적중' : e.ret < 0 ? '실패' : '보합'}` : ''}</div><pre>${esc(c.text)}</pre></div>`;
+    }).join('');
+    const showW = trType === '전체' || trType === '비중콜';
+    return { kpi, filt, brk, list, showW };
+  }
   function wcHtml() {
     const d = wcData;
     if (!d || !d.ok) return `<div class="wc-empty">📊 비중콜: ${esc((d && d.error) || '불러오기 실패')}</div>`;
@@ -828,9 +892,14 @@
           <tr><td>전략 − 커버리지 BM (종목 선정)</td><td>${f(sp.sb, '%p')}</td></tr><tr><td>커버리지 BM − KOSPI (업종, 참고)</td><td>${f(sp.bk, '%p')}</td></tr><tr><td>전략 − KOSPI</td><td>${f(sp.sk, '%p')}</td></tr></table>` : '<div class="wc-empty">선택 기간 자료 없음</div>') +
         `<div class="wc-empty" style="padding:6px 0 0">가격수익률 · 배당/비용 미반영 · 승인 후 첫 거래일 시가 기준 · ${esc(perf.source || '')}${(perf.notes || []).length ? '<br>' + perf.notes.slice(0, 3).map(esc).join('<br>') : ''}</div>`;
     } else perfHtml = `<div class="wc-empty">${esc(MSG[perf.status] || '성과 미산출')}</div>`;
-    const hist = (d.history || []).slice(0, 30).map((h) => `<div class="wc-h"><span class="t">#${h.id} ${kst(h.approvedAt)}</span>${esc(h.sectorView)} · ★ ${esc(C.nameOf(h.topPick, U))}${h.status !== 'approved' ? ` · <span style="color:var(--clay)">${esc(h.status)}</span>` : ''}<pre>${esc(h.text || '')}</pre></div>`).join('');
-    return `<h3><span>📊 비중콜 · 건설/부동산</span><small>비공개</small></h3><div class="wc-grid"><div><div class="wc-sub">현재 목표 비중</div>${cur}</div><div><div class="wc-sub">성과 (전략 · 커버리지 BM · KOSPI)</div>${perfHtml}</div></div>` +
+    const hist = (d.history || []).slice(0, 30).map((h) => `<div class="wc-h"><span class="t">#${h.id} ${kst(h.approvedAt)}</span>${esc(h.sectorView)} · ★ ${esc(C.nameOf(h.topPick, U))}${h.excluded ? ' · <span style="color:var(--paper-dim)">테스트 제외</span>' : h.status !== 'approved' ? ` · <span style="color:var(--clay)">${esc(h.status)}</span>` : ''}<pre>${esc(h.text || '')}</pre></div>`).join('');
+    const T = trHtml(d);
+    const wBlock = `<h3 style="margin-top:14px"><span>📊 비중콜 · 건설/부동산</span><small>Portfolio Call</small></h3><div class="wc-grid"><div><div class="wc-sub">현재 목표 비중</div>${cur}</div><div><div class="wc-sub">성과 (전략 · 커버리지 BM · KOSPI)</div>${perfHtml}</div></div>` +
       (hist ? `<div class="wc-hist"><div class="wc-sub">변경 이력 · 눌러서 원문 보기</div>${hist}</div>` : '');
+    return `<h3><span>📈 나의 투자 성과 · Track Record</span><small>비공개 · 개인 판단 기록 (실제 매매 수익률과 별개)</small></h3>${T.kpi}${T.filt}` +
+      (T.list ? `<div class="wc-sub">종목콜 · 롱숏콜 · 주가콜 — 눌러서 원문 보기</div>${T.list}` : (trType === '비중콜' ? '' : '<div class="wc-empty">아직 확정된 종목콜·롱숏콜·주가콜이 없습니다. 텔레그램 /wc 에서 작성하세요.</div>')) +
+      (T.brk && trType !== '비중콜' && trType !== '주가콜' ? `<div class="wc-sub" style="margin-top:10px">세부 분석 (평가 완료 종목콜 · 대표 유형 기준)</div>${T.brk}` : '') +
+      (T.showW ? wBlock : '');
   }
   function wcChart(P) {
     if (P.length < 2) return '';
@@ -848,6 +917,9 @@
   document.addEventListener('click', (e) => {
     const pb = e.target.closest('#wcPer button');
     if (pb) { wcPeriod = pb.dataset.p; const el = document.getElementById('wcHub'); if (el) el.innerHTML = wcHtml(); return; }
+    const tf = e.target.closest('#trF button');
+    if (tf) { trType = tf.dataset.t; const el = document.getElementById('wcHub'); if (el) el.innerHTML = wcHtml(); return; }
+    const ti = e.target.closest('.tr-i'); if (ti) { ti.classList.toggle('open'); return; }
     const h = e.target.closest('.wc-h');
     if (h) h.classList.toggle('open');
   });
