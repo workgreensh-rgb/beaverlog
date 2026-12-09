@@ -401,13 +401,14 @@ $('draftBtn').addEventListener('click', async () => {
 $('editBtn').addEventListener('click', () => { show('Edit'); render(); });
 $('copyBtn').addEventListener('click', () => copyText($('previewTxt').textContent));
 $('approveBtn').addEventListener('click', async () => {
-  if (busy) return;
-  if (!(await confirmBox('이 비중콜을 최종 승인할까요?\n본인 DM 발송과 아카이브 저장이 진행됩니다.'))) return;
+  if (busy) return; // 확인 팝업 없이 바로 저장 (2026-12-09 사용자 요청)
   busy = true; $('approveBtn').disabled = true; $('approveBtn').textContent = '처리 중…'; $('prevErr').textContent = '';
   const j = await api('POST', 'approve', { ...wPayload(), uid }).catch((e) => ({ ok: false, error: String(e) }));
   busy = false; $('approveBtn').disabled = false; $('approveBtn').textContent = '최종 승인';
   if (!j.ok) { $('prevErr').textContent = (j.errors || [j.error]).join('\n') + '\n다시 누르면 같은 승인으로 재시도하며 중복 발송되지 않습니다.'; return; }
-  wDone(j.call, j.duplicate);
+  if (j.call.status === 'partial') { wDone(j.call, j.duplicate); return; } // 일부 실패만 결과 화면으로 안내
+  try { await loadState(); } catch {}
+  goHome(); toast(`✅ 비중콜 #${j.call.id} 기록 완료 · 본인 DM 발송`);
 });
 $('archiveBtn').addEventListener('click', openArchive);
 $('closeBtn').addEventListener('click', async () => { try { await loadState(); } catch {} goHome(); });
@@ -606,13 +607,17 @@ $('iDraftBtn').addEventListener('click', async () => {
 $('iEditBtn').addEventListener('click', () => show('Idea'));
 $('iCopyBtn').addEventListener('click', () => copyText($('ipText').textContent));
 $('iConfirmBtn').addEventListener('click', async () => {
-  if (busy) return;
-  if (!(await confirmBox(`이 ${IDEA_KINDS[ik]}을 확정 기록할까요?\n확정 기록은 수정되지 않고, 정정은 새 기록으로 남깁니다.`))) return;
+  if (busy) return; // 확인 팝업 없이 바로 저장 (2026-12-09 사용자 요청)
   busy = true; $('iConfirmBtn').disabled = true; $('iConfirmBtn').textContent = '처리 중…';
   const j = await api('POST', 'iconfirm', { kind: ik, input: ideaInput(), uid: iuid }).catch((e) => ({ ok: false, error: String(e) }));
   busy = false; $('iConfirmBtn').disabled = false; $('iConfirmBtn').textContent = '확정 기록';
   if (!j.ok) { $('ipErr').textContent = (j.errors || [j.error]).join('\n') + '\n다시 누르면 같은 기록으로 재시도하며 중복 저장되지 않습니다.'; return; }
   const c = j.call, s = c.steps || {};
+  if (c.status !== 'partial') {
+    if (state) state.ideas = [c, ...(state.ideas || []).filter((x) => x.id !== c.id)];
+    goHome(); toast(`✅ ${IDEA_KINDS[c.kind]} #${c.id} 기록 완료${s.ownerDm === true ? ' · 본인 DM 발송' : ''}`);
+    return;
+  }
   const row = (l, st2, t) => `<li><span>${l}</span><span class="s-${st2}">${t}</span></li>`;
   $('idId').textContent = `${IDEA_KINDS[c.kind]} #${c.id}${j.duplicate ? ' · 이미 처리됨' : ''}`;
   $('iSteps').innerHTML = [
@@ -659,7 +664,7 @@ $('recList').addEventListener('change', async (e) => {
 // ── 공통 ──
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch { toast('복사 실패 — 길게 눌러 선택하세요'); } }
 function haptic() { try { TGW && TGW.HapticFeedback && TGW.HapticFeedback.selectionChanged(); } catch {} }
-function toast(t) { if (TGW && TGW.showAlert && !DEMO) TGW.showAlert(t); else { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#352919;border:1px solid #3a2d1f;color:#efe5d3;padding:8px 14px;border-radius:9px;font-size:13px;z-index:9'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } }
+function toast(t) { { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#352919;border:1px solid #3a2d1f;color:#efe5d3;padding:8px 14px;border-radius:9px;font-size:13px;z-index:9'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); } }
 function confirmBox(t) {
   return new Promise((res) => {
     if (TGW && TGW.showConfirm && !DEMO) { try { TGW.showConfirm(t, (ok) => res(Boolean(ok))); return; } catch {} }
