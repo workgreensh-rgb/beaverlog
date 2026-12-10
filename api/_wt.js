@@ -3,13 +3,14 @@
 //   GET  ?wt=search&q=             국내 종목 검색 (ATLAS 종목표)
 //   POST ?wt=note  {key,type,reason}         기존 기록(삼성 자동 체결 등)에 유형·사유 반영 — 새 행 만들지 않음
 //   POST ?wt=add   {uid,input}               수기 체결 저장 (교보 기본). 같은 uid 재전송은 기존 결과 반환
+//   POST ?wt=edit  {key,input}               수기 기록 정정 (종목·수량·단가·체결일·증권사·유형·사유) — 같은 행 UPDATE
 // 인증: Telegram initData 서명 + OWNER_CHAT_ID (비중콜 미니앱과 동일). 기록은 모두 비공개 매매일지.
 import { sql } from './_draft.js';
 import { verifyInitData, loadMaster, searchMaster } from './_wc.js';
 import { groupKeyFromBody, groupTotals } from './_tradegroup.js';
 import { computePerformance } from './_perf.js';
 import { loadFx } from './_perfhandler.js';
-import { validateNote, validateManual, buildManualPost, postedAtFor, applyNote, parseTradePost, brokerOf, tradeAmount, kstToday, BROKERS, TRADE_TYPES } from '../wt-core.js';
+import { validateNote, validateManual, buildManualPost, postedAtFor, applyNote, applyManualEdit, parseTradePost, brokerOf, tradeAmount, kstToday, BROKERS, TRADE_TYPES } from '../wt-core.js';
 
 const STATE_MAX_AGE = 24 * 3600;
 const WRITE_MAX_AGE = 6 * 3600;
@@ -131,6 +132,41 @@ export async function handleWt(req, res) {
       const next = applyNote(first.body, b.type, b.reason);
       await sql`UPDATE journal_posts SET body = ${next}, updated_at = now() WHERE id = ${first.id}`;
       return res.status(200).json({ ok: true, updated: true, record: toRecord([{ ...first, body: next }, ...rows.slice(1)]) });
+    }
+
+    // 수기 기록 정정(교보 등): 같은 행 UPDATE — INSERT 없음. 삼성 자동 체결·분할 묶음은 체결 정보 잠금(유형·사유만 note)
+    if (req.method === 'POST' && action === 'edit') {
+      const a = authorize(req, WRITE_MAX_AGE);
+      if (!a.ok) return res.status(a.code).json({ ok: false, error: a.error });
+      const b = parseBody(req);
+      const key = String(b.key || '');
+      if (!key.startsWith('wt:')) return res.status(403).json({ ok: false, error: '자동 체결 기록은 체결 정보를 수정할 수 없습니다' });
+      const rows = await sql`SELECT id, tg_msg_id, title, body, posted_at, updated_at FROM journal_posts WHERE tg_msg_id = ${key} AND category = '매매일지'`;
+      if (!rows.length) return res.status(404).json({ ok: false, error: '기록 없음' });
+      const cur = rows[0];
+      const p = parseTradePost(cur);
+      if (!p.manual || groupKeyFromBody(cur.body) || p.mock) return res.status(403).json({ ok: false, error: '수기 기록만 수정할 수 있습니다' });
+      const s = b.input || {};
+      const input = {
+        broker: s.broker, side: p.side, // 매수·매도는 정정 대상 아님 (기존 값 유지)
+        name: typeof s.name === 'string' ? s.name.trim() : '', code: typeof s.code === 'string' && s.code.trim() ? s.code.trim().toUpperCase() : '',
+        price: typeof s.price === 'number' ? s.price : Number(s.price), qty: typeof s.qty === 'number' ? s.qty : Number(s.qty), date: s.date, type: s.type, reason: s.reason,
+      };
+      const v = validateManual(input);
+      if (!v.ok) return res.status(400).json({ ok: false, errors: v.errors });
+      const dateChanged = input.date !== p.date;
+      const same = applyManualEdit(cur.body, input);
+      if (!dateChanged && same.title === cur.title && same.body === cur.body) {
+        return res.status(200).json({ ok: true, unchanged: true, record: toRecord([cur]) }); // 같은 요청 재전송: 변경 없음
+      }
+      const next = applyManualEdit(cur.body, input, { stamp: stampKST() });
+      const postedAt = dateChanged ? postedAtFor(input.date) : cur.posted_at;
+      const up = await sql`
+        UPDATE journal_posts SET title = ${next.title}, body = ${next.body}, posted_at = ${postedAt}, updated_at = now()
+        WHERE id = ${cur.id} AND tg_msg_id = ${key}
+        RETURNING id, tg_msg_id, title, body, posted_at, updated_at`;
+      if (!up.length) return res.status(409).json({ ok: false, error: '기록이 바뀌었습니다. 다시 열어 주세요' });
+      return res.status(200).json({ ok: true, edited: true, record: toRecord(up) });
     }
 
     if (req.method === 'POST' && action === 'add') {

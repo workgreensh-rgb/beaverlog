@@ -16,7 +16,7 @@ export default async function handler(req, res) {
 
   // 비중콜 Telegram Mini App (wc.html): GET ?wc=state, POST ?wc=preview|approve
   if (req.query && req.query.wc) return handleWc(req, res);
-  // 실전 매매일지 Mini App (wt.html): GET ?wt=state|search, POST ?wt=note|add
+  // 실전 매매일지 Mini App (wt.html): GET ?wt=state|search, POST ?wt=note|add|edit
   if (req.query && req.query.wt) return handleWt(req, res);
 
   if (req.method === 'GET' && req.query && req.query.check === '1') {

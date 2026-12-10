@@ -34,6 +34,11 @@
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   input[type=text], input[type=number], input[type=date], textarea { width: 100%; background: #1a130d; border: 1px solid var(--log-edge); color: var(--paper); border-radius: 8px; padding: 8px 9px; font: inherit; font-size: 14px; }
   input[type=date] { color-scheme: dark; min-height: 38px; }
+  select { width: 100%; background: #1a130d; border: 1px solid var(--log-edge); color: var(--paper); border-radius: 8px; padding: 8px 9px; font: inherit; font-size: 14px; min-height: 38px; }
+  .card.edit { border-color: var(--amber); }
+  .card.edit input, .card.edit select { background: #241a10; border-color: rgba(201,151,90,.35); }
+  .card.edit .ttl { margin-bottom: 8px; }
+  .card.edit .ttl small.ed { color: var(--amber); }
   textarea { min-height: 84px; resize: vertical; }
   .amt { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #1a130d; border: 1px dashed var(--log-edge); }
   .amt span { font-size: 11.5px; color: var(--paper-dim); } .amt b { font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -122,7 +127,26 @@
 
   <!-- 자동 체결 보완 (유형·이유만) -->
   <section id="note" class="hidden">
-    <div class="card">
+    <!-- 수기 기록(교보 등): 체결 정보 수정 — 같은 기록을 갱신 -->
+    <div class="card edit hidden" id="eCard">
+      <div class="ttl" id="eTitle"></div>
+      <div class="fld sec"><label>종목명 <em>*</em></label>
+        <input type="text" id="eName" autocomplete="off" maxlength="60" placeholder="종목명 또는 6자리 코드">
+        <div class="res hidden" id="eRes"></div>
+        <div class="hint" id="eCode"></div>
+      </div>
+      <div class="fld row2">
+        <div><label>수량(주) <em>*</em></label><input type="number" id="eQty" inputmode="numeric" min="1" step="1"></div>
+        <div><label>체결단가(원) <em>*</em></label><input type="number" id="ePrice" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      <div class="fld row2">
+        <div><label>체결일</label><input type="date" id="eDate"></div>
+        <div><label>증권사</label><select id="eBroker"></select></div>
+      </div>
+      <div class="amt"><span>체결금액 (자동 계산 · 수수료·세금 제외)</span><b id="eAmt">-</b></div>
+      <div class="hint">수정하면 이 기록이 그대로 갱신됩니다 · 새 기록 생성 없음</div>
+    </div>
+    <div class="card" id="nInfoCard">
       <div class="ttl" id="nTitle"></div>
       <div class="info" id="nInfo"></div>
       <div class="hint" id="nHint"></div>
@@ -137,7 +161,7 @@
 <div class="bar hidden" id="bar"><div class="in"><button class="btn sm" id="bBack" type="button">홈</button><button class="btn go" id="bSave" type="button">기록하기</button></div></div>
 
 <script type="module">
-import { BROKERS, DEFAULT_BROKER, SIDES, TRADE_TYPES, validateManual, validateNote, tradeAmount, won, kstToday } from './wt-core.js';
+import { BROKERS, DEFAULT_BROKER, SIDES, TRADE_TYPES, validateManual, validateNote, tradeAmount, won, kstToday, isEditableManual } from './wt-core.js';
 
 const TGW = window.Telegram && window.Telegram.WebApp;
 const initData = TGW && TGW.initData ? TGW.initData : '';
@@ -155,7 +179,7 @@ const DEMO_MASTER = [['005930', '삼성전자'], ['000660', 'SK하이닉스'], [
 const demoDb = {
   recs: [
     { key: 'trade:demo1', side: '매수', name: '현대건설', code: '000720', qty: 10, price: 52000, currency: 'KRW', broker: '삼성', type: '', reason: '', date: kstToday(), fills: 1, auto: true, postedAt: new Date().toISOString() },
-    { key: 'wt:demo2', side: '매수', name: '대우건설', code: '047040', qty: 100, price: 3800, currency: 'KRW', broker: '교보', type: '신규 진입', reason: '(체험판 예시)', date: '2026-12-01', fills: 1, auto: false, postedAt: '2026-12-01T06:30:00Z' },
+    { key: 'wt:demo2', side: '매수', name: '대우건설', code: '047040', qty: 100, price: 3800, currency: 'KRW', broker: '교보', type: '신규 진입', reason: '(체험판 예시)', date: '2026-12-01', fills: 1, auto: false, manual: true, postedAt: '2026-12-01T06:30:00Z' },
   ],
 };
 demoDb.recs.forEach((r) => { r.amount = tradeAmount(r.qty, r.price); });
@@ -177,6 +201,11 @@ async function demoApi(action, body, query) {
     perf: { all: { closed: 0, open: 2, cumPct: null, winPct: null, avgHold: null } }, perfBasis: '체험판 — 실현 거래 없음' };
   if (action === 'search') { const q = new URLSearchParams(query.replace(/^&/, '')).get('q').replace(/\s/g, ''); return { ok: true, results: DEMO_MASTER.filter((s) => (s.code + s.name).includes(q)), master: '체험판 표본' }; }
   if (action === 'note') { const v = validateNote((demoDb.recs.find((r) => r.key === body.key) || {}).side, body); if (!v.ok) return { ok: false, errors: v.errors }; const r = demoDb.recs.find((x) => x.key === body.key); Object.assign(r, { type: body.type, reason: body.reason }); return { ok: true, updated: true, record: r }; }
+  if (action === 'edit') {
+    const r = demoDb.recs.find((x) => x.key === body.key); if (!r || !isEditableManual(r)) return { ok: false, error: '수기 기록만 수정할 수 있습니다' };
+    const v = validateManual({ ...body.input, side: r.side }); if (!v.ok) return { ok: false, errors: v.errors };
+    Object.assign(r, { ...body.input, side: r.side, amount: tradeAmount(body.input.qty, body.input.price) }); return { ok: true, edited: true, record: r };
+  }
   if (action === 'add') {
     const dup = demoDb.recs.find((r) => r.key === 'wt:' + body.uid); if (dup) return { ok: true, duplicate: true, record: dup };
     const v = validateManual(body.input); if (!v.ok) return { ok: false, errors: v.errors };
@@ -203,8 +232,10 @@ function show(v) {
   for (const id of ['home', 'manual', 'note']) $(id).classList.toggle('hidden', id !== v);
   $('bar').classList.toggle('hidden', v === 'home');
   $('title').textContent = v === 'manual' ? '📒 수기 체결 기록' : v === 'note' ? '📒 유형·이유 작성' : '📒 실전 매매일지';
+  saveLabel();
   window.scrollTo(0, 0);
 }
+const saveLabel = () => { $('bSave').textContent = view === 'note' && N && N.edit ? '수정 저장' : '기록하기'; };
 
 // ── 홈 ──
 function recLine(r) {
@@ -243,7 +274,10 @@ function renderTypes(el, side, cur, onPick) {
 
 // ── 자동 체결 보완 ──
 function openNote(rec) {
-  N = { rec, type: rec.type || '', reason: rec.reason || '' };
+  N = { rec, type: rec.type || '', reason: rec.reason || '', edit: isEditableManual(rec) };
+  $('eCard').classList.toggle('hidden', !N.edit);
+  $('nInfoCard').classList.toggle('hidden', N.edit);
+  if (N.edit) openEdit(rec);
   $('nTitle').innerHTML = `<span class="side ${rec.side === '매수' ? 'b' : 's'}">${esc(rec.side)}</span>${esc(rec.name)}<small>${esc(rec.code || '')}</small>`;
   $('nInfo').innerHTML = [['수량', `${rec.qty ?? '?'}주`], ['단가', pxFmt(rec.price, rec.currency)], ['금액', rec.currency === 'KRW' ? won(rec.amount) : pxFmt(rec.amount, rec.currency)],
     ['체결일', rec.date || '-'], ['증권사', rec.broker || '미표기'], ['입력', rec.auto ? '자동 체결' : '수기']].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
@@ -255,6 +289,57 @@ function openNote(rec) {
   show('note');
 }
 $('nReason').addEventListener('input', (e) => { N.reason = e.target.value; $('nErr').textContent = ''; });
+
+// ── 수기 기록 체결 정보 수정 (교보 등) ──
+function openEdit(rec) {
+  N.sec = { name: rec.name || '', code: rec.code || '', verified: Boolean(rec.code) };
+  $('eTitle').innerHTML = `<span class="side ${rec.side === '매수' ? 'b' : 's'}">${esc(rec.side)}</span>수기 기록<small class="ed">체결 정보 수정 가능</small>`;
+  $('eName').value = N.sec.name;
+  $('eQty').value = rec.qty ?? '';
+  $('ePrice').value = rec.price ?? '';
+  $('eDate').value = rec.date || ''; $('eDate').max = (S && S.today) || kstToday();
+  const bs = BROKERS.includes(rec.broker) ? BROKERS : [...BROKERS, rec.broker].filter(Boolean);
+  $('eBroker').innerHTML = bs.map((b) => `<option value="${esc(b)}"${b === rec.broker ? ' selected' : ''}>${esc(b)}</option>`).join('');
+  if (!rec.broker) $('eBroker').value = DEFAULT_BROKER;
+  $('eRes').classList.add('hidden');
+  drawEdit();
+}
+function drawEdit() {
+  const s = N.sec;
+  $('eCode').innerHTML = s.code ? `${esc(s.code)}${s.verified ? ' · 종목표 확인' : ' · <span style="color:var(--amber)">코드 직접 입력</span>'}` : '<span style="color:var(--amber)">코드 없음 · 직접 입력 종목명</span>';
+  const q = num($('eQty').value), p = num($('ePrice').value);
+  $('eAmt').textContent = q > 0 && p > 0 ? won(tradeAmount(q, p)) : '-';
+}
+function editInput() {
+  return { broker: $('eBroker').value, side: N.rec.side, name: $('eName').value.trim(), code: N.sec.code,
+    price: num($('ePrice').value), qty: num($('eQty').value), date: $('eDate').value, type: N.type, reason: $('nReason').value };
+}
+$('eQty').addEventListener('input', () => { $('nErr').textContent = ''; drawEdit(); });
+$('ePrice').addEventListener('input', () => { $('nErr').textContent = ''; drawEdit(); });
+let eSearchT = null, eSeq = 0;
+$('eName').addEventListener('input', () => {
+  const v = $('eName').value.trim();
+  $('nErr').textContent = '';
+  // 자유 수정: 글자를 바꾸면 기존 코드 연결을 풀고(6자리 숫자면 코드로) 검색 후보를 보여준다
+  N.sec = v === N.sec.name ? N.sec : (/^\d{6}$/.test(v) ? { name: v, code: v, verified: false } : { name: v, code: '', verified: false });
+  drawEdit();
+  clearTimeout(eSearchT);
+  if (!v) { $('eRes').classList.add('hidden'); return; }
+  eSearchT = setTimeout(async () => {
+    const seq = ++eSeq;
+    let j; try { j = await api('GET', 'search', null, `&q=${encodeURIComponent(v)}`); } catch { j = { results: [] }; }
+    if (seq !== eSeq) return;
+    const list = j.results || [];
+    $('eRes').innerHTML = list.map((s) => `<button type="button" data-c="${esc(s.code)}" data-n="${esc(s.name)}">${esc(s.name)}<small>${esc(s.code)}${s.sector ? ' · ' + esc(s.sector) : ''}</small></button>`).join('');
+    $('eRes').classList.toggle('hidden', !list.length);
+  }, 220);
+});
+$('eRes').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  N.sec = { name: b.dataset.n, code: b.dataset.c, verified: true };
+  $('eName').value = b.dataset.n; $('eRes').classList.add('hidden'); haptic(); drawEdit();
+});
+$('eName').addEventListener('blur', () => setTimeout(() => $('eRes').classList.add('hidden'), 200));
 
 // ── 수기 체결 ──
 function openManual() {
@@ -325,6 +410,11 @@ $('bSave').addEventListener('click', async () => {
     const v = validateManual(input, S.today || kstToday());
     if (!v.ok) { errEl.textContent = v.errors.join('\n'); return; }
     req = ['add', { uid: M.uid, input }];
+  } else if (view === 'note' && N.edit) {
+    const input = editInput();
+    const v = validateManual(input, S.today || kstToday());
+    if (!v.ok) { errEl.textContent = v.errors.join('\n'); return; }
+    req = ['edit', { key: N.rec.key, input }];
   } else if (view === 'note') {
     const body = { key: N.rec.key, type: N.type, reason: $('nReason').value };
     const v = validateNote(N.rec.side, body);
@@ -336,11 +426,11 @@ $('bSave').addEventListener('click', async () => {
     const j = await api('POST', req[0], req[1]);
     if (!j.ok) { errEl.textContent = (j.errors || [j.error || '저장 실패']).join('\n'); return; }
     try { TGW && TGW.HapticFeedback && TGW.HapticFeedback.notificationOccurred('success'); } catch {}
-    toast(j.merged ? '기존 자동 체결 기록에 반영했어요' : j.duplicate ? '이미 저장된 기록이에요' : '저장했어요 · 비공개');
+    toast(j.edited ? '수정했어요 · 기존 기록 갱신' : j.unchanged ? '바뀐 내용이 없어요' : j.merged ? '기존 자동 체결 기록에 반영했어요' : j.duplicate ? '이미 저장된 기록이에요' : '저장했어요 · 비공개');
     await loadState();
     renderHome();
   } catch (e) { errEl.textContent = `저장 실패: ${e.message}\n다시 누르면 같은 기록으로 재시도합니다(중복 저장 안 됨).`; }
-  finally { saving = false; $('bSave').disabled = false; $('bSave').textContent = '기록하기'; }
+  finally { saving = false; $('bSave').disabled = false; saveLabel(); }
 });
 $('bBack').addEventListener('click', () => renderHome());
 $('openManual').addEventListener('click', openManual);

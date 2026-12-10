@@ -107,9 +107,40 @@ export function applyNote(body, type, reason) {
   return head + tail;
 }
 
+// 수기 기록(미니앱 /wt 로 넣은 기록)만 체결 정보 수정 가능. 삼성 자동 체결(trade:)·분할 묶음은 잠금
+export function isEditableManual(rec) {
+  return Boolean(rec && rec.manual && String(rec.key || rec.tg_msg_id || '').startsWith('wt:') && (rec.fills || 1) === 1);
+}
+
+// 수기 기록 정정: 기존 본문에서 [체결]·[증권사]·[체결일]·[유형]·[사유] 줄만 바꾸고 나머지 줄([통화]·[기록시각]·[입력]·제어 줄·[원문])은 보존.
+// 같은 행을 UPDATE 하는 용도 — 새 기록을 만들지 않는다. opts.stamp 가 있으면 [수정시각] 줄 갱신(없으면 [기록시각] 뒤에 추가)
+export function applyManualEdit(body, i, opts = {}) {
+  const src = String(body || '');
+  const cut = src.indexOf('\n---\n');
+  let head = cut >= 0 ? src.slice(0, cut) : src;
+  const tail = cut >= 0 ? src.slice(cut) : '';
+  const name = txt(i.name, 60);
+  const code = i.code ? String(i.code) : '';
+  const amount = tradeAmount(i.qty, i.price);
+  const line = (tag) => new RegExp(`^\\[${tag}\\][^\\n]*$`, 'm');
+  const set = (tag, val, after) => {
+    const re = line(tag);
+    if (re.test(head)) head = head.replace(re, () => `[${tag}] ${val}`);
+    else if (after && line(after).test(head)) head = head.replace(line(after), (m) => `${m}\n[${tag}] ${val}`);
+    else head = `${head}\n[${tag}] ${val}`;
+  };
+  set('체결', `${i.side} · ${name}${code ? ` (${code})` : ''} · ${i.qty}주 · ${fmtPx(i.price)}원 · 금액 ${fmtPx(amount)}원`);
+  set('증권사', i.broker, '통화');
+  set('체결일', i.date, '증권사');
+  head = applyNote(head, i.type, i.reason);
+  if (opts.stamp) set('수정시각', `${opts.stamp} KST`, '기록시각');
+  return { title: `${i.side} ${name} ${i.qty}주 @${i.price}`, body: head + tail };
+}
+
 // 본문 읽기 (화면 표시용)
 export function tagOf(body, tag) {
-  const m = String(body || '').match(new RegExp(`^\\[${tag}\\]\\s*([\\s\\S]*?)(?=\\n\\[|\\n---|$)`, 'm'));
+  // 여러 줄 값(사유 등)은 다음 태그 줄·구분선·본문 끝까지 (m 플래그의 $ 는 줄 끝이라 쓰지 않음)
+  const m = String(body || '').match(new RegExp(`^\\[${tag}\\]\\s*([\\s\\S]*?)(?=\\n\\[|\\n---|(?![\\s\\S]))`, 'm'));
   return m ? m[1].trim() : '';
 }
 export function brokerOf(post) {

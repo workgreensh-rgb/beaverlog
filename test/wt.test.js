@@ -87,3 +87,41 @@ test('유형·사유만 작성 검증', () => {
   assert.equal(validateNote('매도', { type: '손절', reason: '' }).ok, false);
   assert.equal(validateNote('매도', { type: '손절', reason: 'a'.repeat(1001) }).ok, false);
 });
+
+test('수기 기록 정정: 종목·수량·단가·체결일·증권사 줄만 바꾸고 나머지 줄 보존, 제목·금액 재계산', async () => {
+  const { applyManualEdit, isEditableManual } = await import('../wt-core.js');
+  const orig = buildManualPost({ ...base, side: '매도', type: '손절', name: '가상레버리지', code: '', price: 16000, qty: 3000, date: '2026-12-10' }, { stamp: '2026-12-10 11:30' });
+  const body0 = orig.body.replace('[입력] 미니앱 수기', '[입력] 미니앱 수기\n[섹터] 반도체'); // 사용자가 넣은 제어 줄 보존 확인
+  const ed = applyManualEdit(body0, { broker: '교보', side: '매도', name: '가상전자', code: '999990', price: 15500, qty: 300, date: '2026-12-09', type: '손절', reason: '정정 사유\n둘째 줄' }, { stamp: '2026-12-10 19:40' });
+  assert.equal(ed.title, '매도 가상전자 300주 @15500');
+  assert.match(ed.body, /^\[체결\] 매도 · 가상전자 \(999990\) · 300주 · 15,500원 · 금액 4,650,000원$/m);
+  assert.match(ed.body, /^\[체결일\] 2026-12-09$/m);
+  assert.match(ed.body, /^\[기록시각\] 2026-12-10 11:30 KST\n\[수정시각\] 2026-12-10 19:40 KST$/m);
+  assert.match(ed.body, /^\[섹터\] 반도체$/m);
+  assert.match(ed.body, /\n---\n\[원문\] \(수기 입력 · 체결 문자 없음\)$/);
+  assert.equal((ed.body.match(/^\[체결\]/gm) || []).length, 1);
+  assert.equal((ed.body.match(/^\[유형\]/gm) || []).length, 1);
+  const p = parseTradePost({ title: ed.title, body: ed.body, tg_msg_id: 'wt:x' });
+  assert.deepEqual([p.side, p.name, p.code, p.qty, p.price, p.date, p.broker, p.type, p.reason, p.manual], ['매도', '가상전자', '999990', 300, 15500, '2026-12-09', '교보', '손절', '정정 사유\n둘째 줄', true]);
+  const ev = parsePost({ id: 1, title: ed.title, body: ed.body, posted_at: '2026-12-09T06:30:00Z' });
+  assert.deepEqual([ev.qty, ev.price, ev.code], [300, 15500, '999990']);
+  // 같은 값으로 다시 적용(스탬프 없음) → 본문 동일 = 멱등
+  const again = applyManualEdit(ed.body, { broker: '교보', side: '매도', name: '가상전자', code: '999990', price: 15500, qty: 300, date: '2026-12-09', type: '손절', reason: '정정 사유\n둘째 줄' });
+  assert.equal(again.body, ed.body);
+  // 수정 가능 판정: 수기(wt:)만. 삼성 자동(trade:)·분할 묶음·[입력] 없는 기록은 잠금
+  assert.equal(isEditableManual({ key: 'wt:abc', manual: true, fills: 1 }), true);
+  assert.equal(isEditableManual({ key: 'trade:1', manual: false, fills: 1 }), false);
+  assert.equal(isEditableManual({ key: 'trade:1', manual: true, fills: 1 }), false);
+  assert.equal(isEditableManual({ key: 'wt:abc', manual: true, fills: 2 }), false);
+  assert.equal(isEditableManual({ key: 'wt:abc', manual: false, fills: 1 }), false);
+});
+
+test('수기 기록 정정: 실현 성과가 정정 값으로 다시 계산된다', async () => {
+  const { applyManualEdit } = await import('../wt-core.js');
+  const buy = buildManualPost(base, { stamp: '2026-12-09 10:00' });
+  const sell = buildManualPost({ ...base, side: '매도', price: 1100, type: '익절', date: '2026-12-10' }, { stamp: '2026-12-10 11:40' });
+  const fixed = applyManualEdit(sell.body, { ...base, side: '매도', price: 1200, type: '익절', date: '2026-12-10' }, { stamp: '2026-12-10 12:00' });
+  const perf = computePerformance([{ id: 1, ...buy, posted_at: '2026-12-09T06:30:00Z' }, { id: 2, ...fixed, posted_at: '2026-12-10T02:40:00Z' }], () => 1);
+  assert.equal(perf.closed.length, 1);
+  assert.equal(perf.closed[0].returnPct, 20);
+});
