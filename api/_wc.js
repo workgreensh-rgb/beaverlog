@@ -148,7 +148,7 @@ export function parseAtlasMaster(html) {
   }
   return [...seen.values()];
 }
-async function loadMaster() {
+export async function loadMaster() {
   if (masterCache.list && Date.now() - masterCache.at < 6 * 3600e3) return masterCache.list;
   try {
     const r = await fetch(ATLAS + '/', { headers: { 'User-Agent': 'beaverlog-calls' } });

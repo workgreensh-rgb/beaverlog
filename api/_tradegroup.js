@@ -51,9 +51,11 @@ export function groupedDisplayPost(posts) {
   const tagValue = (tag) => first.body.match(new RegExp(`^\\[${tag}\\]\\s*([\\s\\S]*?)(?=\\n\\[|\\n---|$)`, 'm'))?.[1]?.trim() || '';
   const reason = tagValue('사유') || '(답장 대기)';
   const memo = tagValue('추가 메모');
+  const broker = tagValue('증권사');
+  const kind = tagValue('유형');
   const detail = total.fills.map((f, i) => `${i + 1}. ${f.qty}주 @${f.price}`).join(' / ');
   const raw = ordered.map((p, i) => `${i + 1}. ${(p.body.split('\n---\n')[1] || '').replace(/^\[원문\] /, '')}`).join('\n');
-  const body = `[체결] ${side} · ${symbol}${code ? ` (${code})` : ''} · ${total.qty}주 · ${displayPrice} · 금액 ${displayCost}\n[통화] ${currency}\n[기록시각] ${new Date(latest.posted_at).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16)} KST\n[체결내역] ${detail}\n[사유] ${reason}${memo ? `\n[추가 메모] ${memo}` : ''}\n---\n[원문] ${raw}`;
+  const body = `[체결] ${side} · ${symbol}${code ? ` (${code})` : ''} · ${total.qty}주 · ${displayPrice} · 금액 ${displayCost}\n[통화] ${currency}\n[기록시각] ${new Date(latest.posted_at).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16)} KST${broker ? `\n[증권사] ${broker}` : ''}\n[체결내역] ${detail}${kind ? `\n[유형] ${kind}` : ''}\n[사유] ${reason}${memo ? `\n[추가 메모] ${memo}` : ''}\n---\n[원문] ${raw}`;
   const updated = ordered.reduce((max, p) => new Date(p.updated_at) > new Date(max) ? p.updated_at : max, first.updated_at);
   return { ...first, title: `${tag}${side} ${symbol} ${total.qty}주 @${price}`, body, posted_at: latest.posted_at, updated_at: updated };
 }

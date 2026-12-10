@@ -10,7 +10,7 @@ import { computePerformance } from './_perf.js';
 const sql = neon(process.env.DATABASE_URL);
 
 // 외화 → 원화 기준환율 (ECB, frankfurter). 누적 수익률의 금액 가중치에만 쓴다.
-async function loadFx(needs) {
+export async function loadFx(needs) {
   const out = new Map();
   await Promise.all([...needs].map(async (k) => {
     const [cur, date] = k.split('|');

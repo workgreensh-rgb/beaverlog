@@ -52,11 +52,11 @@ const fmt = (n, cur) => {
   return `${v}${CUR_LABEL[cur] || '원'}`;
 };
 
-async function sendTelegram(chatId, text) {
+async function sendTelegram(chatId, text, extra = {}) {
   const r = await fetch(`${TG}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text }),
+    body: JSON.stringify({ chat_id: chatId, text, ...extra }),
   });
   const j = await r.json().catch(() => ({}));
   return j && j.ok ? j.result.message_id : null;
@@ -154,10 +154,14 @@ export default async function handler(req, res) {
         prevReason,
         f.ok ? '' : `원문: ${raw.slice(0, 300)}`,
         '',
-        `👉 이 메시지에 "답장"으로 ${f.side ? f.side + ' ' : '매매 '}사유를 적어주세요.`,
+        `👉 ${f.ok ? '아래 버튼으로 유형·이유를 적거나, ' : ''}이 메시지에 "답장"으로 ${f.side ? f.side + ' ' : '매매 '}사유를 적어주세요.`,
         '예) 논리 / 목표가 / 손절 조건',
       ].filter((l) => l !== undefined && l !== null && l !== false);
-      const mid = await sendTelegram(owner, lines.join('\n').replace(/\n{3,}/g, '\n\n'));
+      // 매매일지 미니앱(wt.html)에서 이 체결 기록을 열어 유형·이유만 작성 (자동 체결 정보는 사전 입력, 새 기록 생성 없음)
+      const button = f.ok ? { reply_markup: { inline_keyboard: [[{ text: '📒 유형·이유 작성', web_app: { url: `https://beaverlog-gamma.vercel.app/wt.html?k=${encodeURIComponent(postKey)}` } }]] } } : {};
+      const msgText = lines.join('\n').replace(/\n{3,}/g, '\n\n');
+      let mid = await sendTelegram(owner, msgText, button);
+      if (!mid && button.reply_markup) mid = await sendTelegram(owner, msgText); // 버튼 거부 시 기존 형식으로 재전송 (알림 유실 방지)
       if (mid) {
         await sql`INSERT INTO trade_links (bot_msg_id, post_key) VALUES (${mid}, ${postKey}) ON CONFLICT DO NOTHING`;
         notified = true;

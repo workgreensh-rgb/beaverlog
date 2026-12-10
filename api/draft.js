@@ -6,6 +6,7 @@
 import { sql, ensureDraftTables, sendPreview, tg, KINDS } from './_draft.js';
 import { MANAGER_KINDS, formatManagerCall, isWeeklyWindow } from './_manager.js';
 import { handleWc } from './_wc.js';
+import { handleWt } from './_wt.js';
 
 const DAILY_LIMIT = 12;
 
@@ -15,6 +16,8 @@ export default async function handler(req, res) {
 
   // 비중콜 Telegram Mini App (wc.html): GET ?wc=state, POST ?wc=preview|approve
   if (req.query && req.query.wc) return handleWc(req, res);
+  // 실전 매매일지 Mini App (wt.html): GET ?wt=state|search, POST ?wt=note|add
+  if (req.query && req.query.wt) return handleWt(req, res);
 
   if (req.method === 'GET' && req.query && req.query.check === '1') {
     const j = await tg('getWebhookInfo', {});
