@@ -1,8 +1,10 @@
 import { neon } from '@neondatabase/serverless';
+import { waitUntil } from '@vercel/functions';
 import { handleDraftCallback, handleDraftReply, ensureDraftTables, sendPreview } from './_draft.js';
 import { ownerCallTemplate } from './_manager.js';
 import { groupKeyFromBody, addTradeReason } from './_tradegroup.js';
 import tradeHandler from './trade.js';
+import { channelEnabled, channelNewMessage, channelEditMessage, channelAlbumPiece, channelCheck } from './_channel.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const TG = `https://api.telegram.org/bot${process.env.TG_TOKEN}`;
@@ -203,10 +205,15 @@ export default async function handler(req, res) {
       return res.status(200).send('ok');
     }
 
+    if (!isEdit && text.trim() === '/channel_check') {
+      await reply(chatId, await channelCheck());
+      return res.status(200).send('ok');
+    }
+
     if (text.trim() === '/start') {
       await reply(
         chatId,
-        `🦫 비버의 아카이브\nhttps://beaverlog-gamma.vercel.app/\n\n비버의 저장소입니다.\n\n[바로 저장하는 태그]\n#스터디 → 스터디 · 공개\n#시황 / #모닝브리프 / #시장리뷰 / #뉴스 → 시황 · 공개\n#생각 → 생각 · 공개 (태그 없어도 생각 · 공개)\n#매매 / #매매일지 → 매매일지 · 비공개\n#AI → AI · 공개\n#콜 → 콜 · 비공개 (승인 없이 바로 저장)\n#비공개 → 선택한 분류를 비공개로 저장\n\n[수정·승인 후 저장하는 콜 초안]\n#비중콜초안 업종명\n#종목콜초안 종목명\n#주가콜초안 종목명\n초안 메시지에 고친 전문을 답장하고 ✅ 발행을 누르세요. 작성 필요 항목이 남아 있으면 발행되지 않습니다. 발행 후 본인 DM과 비버로그 콜에 비공개로 남으며 매니저에게 자동 전송되지 않습니다.\n\n바로 저장하는 글은 태그 다음 줄이 제목, 그 아래가 본문입니다. 사진 여러 장을 보내면 한 글로 묶입니다. 보낸 글을 수정하면 사이트에도 반영됩니다.\n\n[콜 미니앱 · /wc]\n비중콜·종목콜·롱숏콜·주가콜을 클릭으로 작성합니다. 기본은 개인 비공개 기록이고, 매니저 전달용을 고르면 본인 DM으로 문구를 보냅니다. 매니저 자동 전송은 아직 연결되지 않았습니다. 성과는 비버로그 콜 탭에서 봅니다.\n\n[매매일지 미니앱 · /wt]\n교보 등 수기 체결을 종목·단가·수량·유형·이유로 기록합니다(체결금액 자동 계산). 삼성증권 자동 체결은 기존처럼 저장되고, 유형·이유만 미니앱에서 채웁니다. 모두 비공개.`,
+        `🦫 비버의 아카이브\nhttps://beaverlog-gamma.vercel.app/\n\n비버의 저장소입니다.\n\n[바로 저장하는 태그]\n#스터디 → 스터디 · 공개\n#시황 / #모닝브리프 / #시장리뷰 / #뉴스 → 시황 · 공개\n#생각 → 생각 · 공개 (태그 없어도 생각 · 공개)\n#매매 / #매매일지 → 매매일지 · 비공개\n#AI → AI · 공개\n#콜 → 콜 · 비공개 (승인 없이 바로 저장)\n#비공개 → 선택한 분류를 비공개로 저장\n\n[수정·승인 후 저장하는 콜 초안]\n#비중콜초안 업종명\n#종목콜초안 종목명\n#주가콜초안 종목명\n초안 메시지에 고친 전문을 답장하고 ✅ 발행을 누르세요. 작성 필요 항목이 남아 있으면 발행되지 않습니다. 발행 후 본인 DM과 비버로그 콜에 비공개로 남으며 매니저에게 자동 전송되지 않습니다.\n\n바로 저장하는 글은 태그 다음 줄이 제목, 그 아래가 본문입니다. 사진 여러 장을 보내면 한 글로 묶입니다. 보낸 글을 수정하면 사이트에도 반영됩니다.\n\n[콜 미니앱 · /wc]\n비중콜·종목콜·롱숏콜·주가콜을 클릭으로 작성합니다. 기본은 개인 비공개 기록이고, 매니저 전달용을 고르면 본인 DM으로 문구를 보냅니다. 매니저 자동 전송은 아직 연결되지 않았습니다. 성과는 비버로그 콜 탭에서 봅니다.\n\n[매매일지 미니앱 · /wt]\n교보 등 수기 체결을 종목·단가·수량·유형·이유로 기록합니다(체결금액 자동 계산). 삼성증권 자동 체결은 기존처럼 저장되고, 유형·이유만 미니앱에서 채웁니다. 모두 비공개.${channelEnabled() ? '\n\n[@beaverlog 채널 자동 게시]\n#생각 #스터디 #시장리뷰 #시황 중 하나를 직접 쓴 공개 글만 채널에도 올라갑니다. 태그 없는 글·#비공개·매매·콜은 올라가지 않습니다. 권한 확인은 /channel_check' : ''}`,
         WC_BUTTONS
       );
       return res.status(200).send('ok');
@@ -223,6 +230,24 @@ export default async function handler(req, res) {
     // ── 앨범(사진 여러 장): media_group_id 로 한 글에 묶기 ──
     if (msg.media_group_id) {
       const groupKey = `grp:${chatId}:${msg.media_group_id}`;
+
+      // 앨범 설명글 수정: 글 내용만 반영하고 사진은 다시 추가하지 않음
+      if (isEdit) {
+        if (text.trim()) {
+          const rows = await sql`
+            UPDATE journal_posts
+            SET title = ${title || '(제목 없음)'}, body = ${body}, category = ${category},
+                is_private = ${isPrivate}, updated_at = now()
+            WHERE tg_msg_id = ${groupKey}
+            RETURNING id`;
+          if (rows.length) {
+            await reply(chatId, `🦫 수정 반영 완료 · ${category} · ${isPrivate ? '비공개 🔒' : '공개'}`);
+            await channelEditMessage(groupKey, msg, { title, body, category, isPrivate });
+          }
+        }
+        return res.status(200).send('ok');
+      }
+
       const existing = await sql`SELECT id, title, body FROM journal_posts WHERE tg_msg_id = ${groupKey}`;
 
       if (existing.length) {
@@ -252,6 +277,7 @@ export default async function handler(req, res) {
           SET attachments = journal_posts.attachments || EXCLUDED.attachments, updated_at = now()`;
         await reply(chatId, `🦫 앨범 저장 중 · ${category} · ${isPrivate ? '비공개 🔒' : '공개'}\n(사진이 차례로 추가됩니다)`);
       }
+      if (channelEnabled()) waitUntil(channelAlbumPiece(groupKey, msg, { title, body, category, isPrivate }, attachment));
       return res.status(200).send('ok');
     }
 
@@ -267,6 +293,7 @@ export default async function handler(req, res) {
         RETURNING id`;
       if (rows.length) {
         await reply(chatId, `🦫 수정 반영 완료 · ${category} · ${isPrivate ? '비공개 🔒' : '공개'}`);
+        await channelEditMessage(tgMsgId, msg, { title, body, category, isPrivate });
       }
       return res.status(200).send('ok');
     }
@@ -281,6 +308,7 @@ export default async function handler(req, res) {
 
     const attNote = attachment ? (attachment.type === 'photo' ? ' · 📷' : ` · 📎${attachment.file_name}`) : '';
     await reply(chatId, `🦫 저장 완료 · ${category} · ${isPrivate ? '비공개 🔒' : '공개'}${attNote}`);
+    await channelNewMessage(tgMsgId, msg, { title, body, category, isPrivate }, attachment);
     return res.status(200).send('ok');
   } catch (e) {
     console.error(e);

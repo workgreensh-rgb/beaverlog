@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": { "test": "node --test" },
   "dependencies": {
-    "@neondatabase/serverless": "^0.9.5"
+    "@neondatabase/serverless": "^0.9.5",
+    "@vercel/functions": "^3.0.0"
   }
 }

@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/webhook.js": { "maxDuration": 60 },
+    "api/write.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     {
       "source": "/api/performance",

@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { channelWebNew, channelWebEdit, channelWebDelete } from './_channel.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const TG = `https://api.telegram.org/bot${process.env.TG_TOKEN}`;
@@ -43,7 +44,8 @@ export default async function handler(req, res) {
     const id = parseInt((req.body || {}).post_id, 10);
     if (!id) return res.status(400).json({ error: 'bad request' });
     try {
-      await sql`DELETE FROM journal_posts WHERE id = ${id}`;
+      const gone = await sql`DELETE FROM journal_posts WHERE id = ${id} RETURNING tg_msg_id`;
+      if (gone.length) await channelWebDelete(gone[0].tg_msg_id);
       return res.status(200).json({ ok: true });
     } catch (e) {
       console.error(e);
@@ -69,8 +71,9 @@ export default async function handler(req, res) {
             attachments = attachments || ${JSON.stringify(newAtts)}::jsonb,
             updated_at = now()
         WHERE id = ${id}
-        RETURNING id`;
+        RETURNING id, tg_msg_id`;
       if (!rows.length) return res.status(404).json({ error: 'not found' });
+      await channelWebEdit(rows[0].tg_msg_id, { title: t2, body: (body || '').trim(), category: cat2, isPrivate: Boolean(isPrivate) }, newAtts);
       return res.status(200).json({ ok: true, id });
     } catch (e) {
       console.error(e);
@@ -95,7 +98,7 @@ export default async function handler(req, res) {
       VALUES (${'web:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8)},
               ${t}, ${(body || '').trim()}, ${cat}, ${Boolean(isPrivate)},
               ${JSON.stringify(attachments)}::jsonb, now())
-      RETURNING id`;
+      RETURNING id, tg_msg_id`;
 
     // 웹 발행 글의 전문을 텔레그램 기록으로도 남긴다 (무음)
     try {
@@ -106,6 +109,8 @@ export default async function handler(req, res) {
         body: JSON.stringify({ chat_id: owner, text: digest, disable_notification: true }),
       });
     } catch {}
+
+    await channelWebNew(rows[0].tg_msg_id, { title: t, body: (body || '').trim(), category: cat, isPrivate: Boolean(isPrivate) }, attachments);
 
     return res.status(200).json({ ok: true, id: rows[0].id });
   } catch (e) {
