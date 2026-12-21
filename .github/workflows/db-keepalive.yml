@@ -1,0 +1,40 @@
+name: db-keepalive
+
+# 무료 DB가 비활성으로 일시 중지되지 않도록 3일마다 가벼운 읽기 쿼리 1건을 보낸다.
+# 필요한 저장소 Secrets: KEEPALIVE_DB_URL, KEEPALIVE_DB_ANON_KEY
+# 실패 시 GitHub 기본 알림(메일)으로 통보된다.
+
+on:
+  schedule:
+    - cron: "17 3 */3 * *"   # 매월 1·4·7…일 03:17 UTC (12:17 KST)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping database (read-only)
+        env:
+          DB_URL: ${{ secrets.KEEPALIVE_DB_URL }}
+          DB_KEY: ${{ secrets.KEEPALIVE_DB_ANON_KEY }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$DB_KEY" ]; then
+            echo "Secrets KEEPALIVE_DB_URL / KEEPALIVE_DB_ANON_KEY are not set."
+            exit 1
+          fi
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
+              -H "apikey: $DB_KEY" -H "Authorization: Bearer $DB_KEY" \
+              "$DB_URL/rest/v1/nyam_trains?select=id&limit=1")
+            echo "attempt $i: HTTP $code"
+            if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Keepalive failed. Check whether the project is paused."
+          exit 1
