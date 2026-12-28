@@ -135,6 +135,16 @@
   }
   .filters button.active { background: var(--paper); color: var(--bark); border-color: var(--paper); font-weight: 600; }
   .filters button:focus-visible { outline: 2px solid var(--river); outline-offset: 2px; }
+  .filters .searchbox { margin-left: auto; display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--log-edge); border-radius: 999px; padding: 0 12px; min-width: 200px; }
+  .filters .searchbox:focus-within { border-color: var(--river); }
+  .filters .searchbox input { background: none; border: none; outline: none; color: var(--paper);
+    font-family: inherit; font-size: 13px; padding: 6px 0; width: 100%; }
+  .filters .searchbox input::placeholder { color: var(--paper-dim); }
+  .searchinfo { font-size: 12.5px; color: var(--paper-dim); margin: 0 0 12px 2px; }
+  .searchinfo b { color: var(--river); }
+  mark.hit { background: rgba(240,193,94,0.35); color: inherit; border-radius: 2px; padding: 0 1px; }
+  @media (max-width: 640px) { .filters .searchbox { margin-left: 0; flex: 1 1 100%; } }
 
   /* ── 글 목록: 쌓인 통나무 ── */
   .post {
@@ -498,6 +508,7 @@
     <button data-f="AI" type="button">AI</button>
     <button data-f="콜" type="button">콜</button>
     <button data-f="방명록" type="button">📖 방명록</button>
+    <label class="searchbox" title="제목·본문·분류 검색 (공백=AND)"><span aria-hidden="true">🔍</span><input id="searchQ" type="search" placeholder="내 글 검색" aria-label="글 검색" autocomplete="off"></label>
   </nav>
 
   <section class="editor" id="editor">
@@ -974,6 +985,46 @@
       </section>`;
   }
 
+  // ── 검색 ──
+  const searchInput = document.getElementById('searchQ');
+  let searchQ = '';
+  const searchTerms = () => searchQ.toLowerCase().split(/\s+/).filter(Boolean);
+  function postText(p) {
+    return [p.title, p.category, p.body].join(' ').toLowerCase();
+  }
+  function highlightHits(root, terms) {
+    if (!terms.length || !root) return;
+    const re = new RegExp('(' + terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+    const reTest = new RegExp(re.source, 'i');
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentNode.closest('.post') && !n.parentNode.closest('textarea,input,script,style,mark,.cmtform') && reTest.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      const frag = document.createDocumentFragment();
+      n.nodeValue.split(re).forEach((part, i) => {
+        if (!part) return;
+        if (i % 2) { const m = document.createElement('mark'); m.className = 'hit'; m.textContent = part; frag.appendChild(m); }
+        else frag.appendChild(document.createTextNode(part));
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  let searchTimer = null;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searchQ = searchInput.value.trim();
+      if (searchQ && (filter === '방명록' || filter === '실전기록')) {
+        filter = '전체';
+        document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('active', x.dataset.f === '전체'));
+      }
+      permalinkId = null;
+      render();
+    }, 150);
+  });
+
   function render() {
     if (filter === '실전기록') { renderReal(); return; }
     if (filter === '방명록') {
@@ -987,6 +1038,16 @@
     }
     let shown = posts.filter((p) => filter === '전체' || p.category === filter);
     let back = '';
+    const terms = searchTerms();
+    if (terms.length && !permalinkId) {
+      shown = shown.filter((p) => !p.locked && terms.every((t) => postText(p).includes(t)));
+      const lockedN = posts.filter((p) => p.locked && (filter === '전체' || p.category === filter)).length;
+      back = `<div class="searchinfo">「${esc(searchQ)}」 검색 결과 <b>${shown.length}</b>건${filter !== '전체' ? ` · ${esc(filter)} 탭 안에서` : ''}${lockedN ? ` · 비공개 글 ${lockedN}건은 로그인 후 검색됩니다` : ''}</div>`;
+      if (!shown.length) {
+        list.innerHTML = back + '<div class="empty"><span class="mark">🔍</span>찾는 통나무가 없습니다.</div>';
+        return;
+      }
+    }
     if (permalinkId) {
       shown = posts.filter((p) => String(p.id) === String(permalinkId));
       back = `<a class="backlink" href="${location.pathname}">← 전체 글 보기</a>`;
@@ -1029,6 +1090,7 @@
         </div>
       </article>`;
     }).join('');
+    if (terms.length && !permalinkId) highlightHits(list, terms);
   }
 
   async function load() {
