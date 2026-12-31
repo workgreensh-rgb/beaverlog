@@ -938,10 +938,12 @@
       hold: n ? rs.reduce((a, r) => a + (r.holdDays || 0), 0) / n : null, realized: cost > 0 ? (pnl / cost) * 100 : null };
   }
   // 비교선: 기간 시작 기준가 대비 원화 가격수익률. YTD는 직전 연도 마지막 거래일 종가 기준
-  function rlLine(ser, fx, R) {
+  // local=true: 현지 통화 가격수익률 (S&P 500 기본값, 사용자 결정 2026-12-31). false: 원화 환산
+  function rlLine(ser, fx, R, local) {
     if (!ser || !ser.rows || !ser.rows.length) return null;
-    const fxRows = ser.cur === 'KRW' ? null : fx && fx[ser.cur];
-    if (ser.cur !== 'KRW' && !(fxRows && fxRows.length)) return null;
+    const conv = !local && ser.cur !== 'KRW';
+    const fxRows = conv ? fx && fx[ser.cur] : null;
+    if (conv && !(fxRows && fxRows.length)) return null;
     const fxAt = (d) => { if (!fxRows) return 1; let v = null; for (const [fd, r] of fxRows) { if (fd <= d) v = [fd, r]; else break; } return v && (Date.parse(d) - Date.parse(v[0])) / 864e5 <= 5 ? v[1] : null; };
     const rows = ser.rows;
     let baseIdx = -1;
@@ -998,14 +1000,14 @@
     const alloc = held.map((o) => ({ name: o.name, w: hs ? (o.costSharePct / hs) * 100 : 0 })).sort((a, b) => b.w - a.w).map((a, i) => ({ ...a, c: PAL[i % PAL.length] }));
     // ── 비교선
     const mk = d.market || { status: 'none' };
-    const sp = mk.series ? rlLine(mk.series.SPX, mk.fx, R) : null, ko = mk.series ? rlLine(mk.series.KOSPI, mk.fx, R) : null;
+    const sp = mk.series ? rlLine(mk.series.SPX, mk.fx, R, true) : null, ko = mk.series ? rlLine(mk.series.KOSPI, mk.fx, R) : null;
     const st = rlPick && mk.series ? rlLine(mk.series[rlPick], mk.fx, R) : null;
     const mkNote = mk.status === 'ok' ? '' : (mk.note || '시장 시세 미연결');
     const why = (k) => (mk.unavailable && mk.unavailable[k]) || mkNote || '해당 기간 시계열 미확보';
     const names = [...groups.values()].map((g) => g.name);
     const sel = `<select class="cursor-interaction" id="rl3-stock" aria-label="종목 비교"><option value="">+ 종목 비교</option>${names.map((n) => `<option ${n === rlPick ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
     const lines = [sp && { ...sp, color: '#92accc', dash: [6, 4] }, ko && { ...ko, color: '#cfae79', dash: [2, 3] }, st && { ...st, color: '#d8a3cf', dash: [] }].filter(Boolean);
-    const basisDays = lines.length ? `${md(lines[0].baseDay)} 종가 대비 · ${md(lines.reduce((a, l) => (l.lastDay > a ? l.lastDay : a), ''))}까지 · 원화 환산(ECB 기준환율) · 배당 제외` : '';
+    const basisDays = lines.length ? `${md(lines[0].baseDay)} 종가 대비 · ${md(lines.reduce((a, l) => (l.lastDay > a ? l.lastDay : a), ''))}까지 · S&amp;P 500은 달러 기준${st && mk.series[rlPick] && mk.series[rlPick].cur !== 'KRW' ? ' · ' + esc(rlPick) + '는 원화 환산(ECB 기준환율)' : ''} · 배당 제외` : '';
     const months = Array.from({ length: 12 }, (_, i) => { const k = `${R.year}-${String(i + 1).padStart(2, '0')}`; const fut = k > rlDay(d.asof).slice(0, 7);
       return `<button class="cursor-interaction ${rlMon === k ? 'picked' : ''}" data-rlm="${k}" ${fut ? 'disabled' : ''}>${i + 1}월<br>미집계</button>`; }).join('');
     const per = ['1M', '3M', '6M', 'YTD', '전체'].map((p) => `<button class="cursor-interaction ${!rlMon && rlPer === p ? 'picked' : ''}" data-rlp="${p}" aria-pressed="${!rlMon && rlPer === p}">${p}</button>`).join('');
