@@ -97,7 +97,9 @@ export async function loadMarket(items, { force = false } = {}) {
   const meta = (await sql`SELECT v, at FROM market_sync WHERE k = 'meta'`)[0];
   const prev = meta ? JSON.parse(meta.v) : null;
   const sig = items.map((x) => x.name).sort().join('|');
-  if (force || !prev || refreshDue(prev.day) || prev.sig !== sig) {
+  // 직전 수집이 실패(오류 기록)했으면 10분 뒤 다시 시도 (PIN 교체 등 즉시 반영)
+  const failedRetry = prev && prev.errors && prev.errors.length && (!prev.refreshedAt || Date.now() - Date.parse(prev.refreshedAt) > 10 * 60e3);
+  if (force || !prev || refreshDue(prev.day) || prev.sig !== sig || failedRetry) {
     // 동시 갱신 방지: 먼저 날짜를 찍고 수집
     await sql`INSERT INTO market_sync (k, v, at) VALUES ('meta', ${JSON.stringify({ ...(prev || {}), day: kstDay(), sig, running: true })}, now())
       ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, at = now()`;
