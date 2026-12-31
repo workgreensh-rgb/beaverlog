@@ -1006,7 +1006,18 @@
     const why = (k) => (mk.unavailable && mk.unavailable[k]) || mkNote || '해당 기간 시계열 미확보';
     const names = [...groups.values()].map((g) => g.name);
     const sel = `<select class="cursor-interaction" id="rl3-stock" aria-label="종목 비교"><option value="">+ 종목 비교</option>${names.map((n) => `<option ${n === rlPick ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-    const lines = [sp && { ...sp, color: '#92accc', dash: [6, 4] }, ko && { ...ko, color: '#cfae79', dash: [2, 3] }, st && { ...st, color: '#d8a3cf', dash: [] }].filter(Boolean);
+    const mLines = [sp && { ...sp, color: '#92accc', dash: [6, 4] }, ko && { ...ko, color: '#cfae79', dash: [2, 3] }, st && { ...st, color: '#d8a3cf', dash: [] }].filter(Boolean);
+    // Portfolio (사용자 결정 2026-12-31, A안): 실현 손익 기준 누적 = 누적 실현 손익 ÷ 누적 매도 원가. 운용 지표와 같은 매매 단위(기간 내 종료) 기준이라 끝점 = 실현 매매 수익률
+    const pf = (() => {
+      const ev = rounds.flatMap((r) => (r.steps || []).filter((x) => x.type === 'sell' && x.costSharePct > 0)).sort((a, b) => (a.date < b.date ? -1 : 1));
+      if (!ev.length) return null;
+      const base = mLines.length ? mLines[0].baseDay : R.start, endDay = mLines.reduce((a, l) => (l.lastDay > a ? l.lastDay : a), '');
+      let c = 0, pn = 0, v = 0; const pts = [[base, 0]];
+      for (const x of ev) { const dd = x.date < base ? base : x.date; pts.push([dd, v]); c += x.costSharePct; pn += x.pnlSharePct || 0; v = (pn / c) * 100; pts.push([dd, v]); }
+      const last = pts[pts.length - 1][0]; if (endDay > last) pts.push([endDay, v]);
+      return { pts, baseDay: base, lastDay: pts[pts.length - 1][0], ret: v };
+    })();
+    const lines = [pf && { ...pf, color: '#93ca9e', dash: [] }, ...mLines];
     const basisDays = lines.length ? `${md(lines[0].baseDay)} 종가 대비 · ${md(lines.reduce((a, l) => (l.lastDay > a ? l.lastDay : a), ''))}까지 · 각 거래 통화 기준(S&amp;P 500 달러) · 배당 제외` : '';
     const months = Array.from({ length: 12 }, (_, i) => { const k = `${R.year}-${String(i + 1).padStart(2, '0')}`; const fut = k > rlDay(d.asof).slice(0, 7);
       return `<button class="cursor-interaction ${rlMon === k ? 'picked' : ''}" data-rlm="${k}" ${fut ? 'disabled' : ''}>${i + 1}월<br>미집계</button>`; }).join('');
@@ -1027,9 +1038,9 @@
       <div class="topgrid">
         <section class="panel return-panel">
           <div class="panelhead charthead"><h3>누적 운용 수익률</h3>${sel}</div>
-          <div class="legend"><span><i class="swatch"></i>Portfolio 미집계</span><span><i class="swatch" style="border-color:var(--blue);border-top-style:dashed"></i>S&amp;P 500 <b>${sp ? fmtP(sp.ret) : '미집계'}</b></span><span><i class="swatch" style="border-color:var(--gold);border-top-style:dotted"></i>KOSPI <b>${ko ? fmtP(ko.ret) : '미집계'}</b></span>${rlPick ? `<span><i class="swatch" style="border-color:#d8a3cf"></i>${esc(rlPick)} <b>${st ? fmtP(st.ret) : '미확보'}</b></span>` : ''}</div>
+          <div class="legend"><span><i class="swatch"></i>Portfolio(실현) <b>${pf ? fmtP(pf.ret) : '미집계'}</b></span><span><i class="swatch" style="border-color:var(--blue);border-top-style:dashed"></i>S&amp;P 500 <b>${sp ? fmtP(sp.ret) : '미집계'}</b></span><span><i class="swatch" style="border-color:var(--gold);border-top-style:dotted"></i>KOSPI <b>${ko ? fmtP(ko.ret) : '미집계'}</b></span>${rlPick ? `<span><i class="swatch" style="border-color:#d8a3cf"></i>${esc(rlPick)} <b>${st ? fmtP(st.ret) : '미확보'}</b></span>` : ''}</div>
           <div class="emptychart"><span id="rl3-empty" ${lines.length ? 'hidden' : ''}>${lines.length ? '' : esc(mkNote || '계좌 원장(NAV)과 해당 기간 비교 시계열 확보 후 표시')}</span><canvas id="rl3-chart" ${lines.length ? '' : 'hidden'} role="img" aria-label="기간 시작 대비 원화 환산 가격수익률"></canvas></div>
-          <div class="sub" style="margin-top:3px">${lines.length ? basisDays + ' · Portfolio는 계좌 NAV 확보 후 표시' : '포트폴리오 NAV 미확보'}${!sp ? ' · S&amp;P 500: ' + esc(why('SPX')) : ''}${!ko && mk.status === 'ok' ? ' · KOSPI: ' + esc(why('KOSPI')) : ''}${rlPick && !st ? ' · ' + esc(rlPick) + ': ' + esc(why(rlPick)) : ''}</div>
+          <div class="sub" style="margin-top:3px">${lines.length ? basisDays + (pf ? ' · Portfolio는 실현 손익 기준(누적 실현 손익 ÷ 누적 매도 원가, 보유 평가손익 제외)' : ' · Portfolio: 기간 내 종료 매매 없음') : '비교 시계열 미확보'}${!sp ? ' · S&amp;P 500: ' + esc(why('SPX')) : ''}${!ko && mk.status === 'ok' ? ' · KOSPI: ' + esc(why('KOSPI')) : ''}${rlPick && !st ? ' · ' + esc(rlPick) + ': ' + esc(why(rlPick)) : ''}</div>
         </section>
         <section class="panel">
           <div class="panelhead"><h3>운용 지표</h3><span class="sub">${s5(R.start)} – ${s5(R.end)} · 종료일 기준</span></div>

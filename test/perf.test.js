@@ -165,3 +165,23 @@ test('시장 시세 연결 규칙: 같음만 인정, 갱신 시점', async () =>
   assert.equal(refreshDue('2026-12-31', at('2026-12-31T20:00:00Z')), false);
   assert.equal(refreshDue(null), true);
 });
+
+test('Portfolio 실현 누적선: 매도 단계 가중치 합 = 매매 단위 가중치, 분할 매도 포함, 원 금액 없음', () => {
+  const P = [
+    post(1, '매수 가상전자 10주 @1000', '[통화] KRW\n---\n[원문] x', '2026-10-01T01:00:00Z'),
+    post(2, '매도 가상전자 4주 @1200', '[통화] KRW\n---\n[원문] x', '2026-10-03T01:00:00Z'),
+    post(3, '매도 가상전자 6주 @900', '[통화] KRW\n---\n[원문] x', '2026-10-06T01:00:00Z'),
+    post(4, '매수 가상화학 30주 @1000', '[통화] KRW\n---\n[원문] x', '2026-11-01T01:00:00Z'),
+    post(5, '매도 가상화학 10주 @1100', '[통화] KRW\n---\n[원문] x', '2026-11-05T01:00:00Z'),
+  ];
+  const r = computePerformance(P, fx);
+  const done = r.rounds[0], hold = r.open[0];
+  const sells = done.steps.filter((s) => s.type === 'sell');
+  assert.deepEqual(sells.map((s) => [s.costSharePct, s.pnlSharePct]), [[20, 4], [30, -3]]); // 전체 실현 원가 20,000 기준
+  assert.equal(sells.reduce((a, s) => a + s.costSharePct, 0), done.costSharePct);
+  assert.equal(sells.reduce((a, s) => a + s.pnlSharePct, 0), done.pnlSharePct);
+  const hs = hold.steps.find((s) => s.type === 'sell'); // 보유 중 부분 매도도 같은 기준
+  assert.deepEqual([hs.costSharePct, hs.pnlSharePct], [50, 5]);
+  const json = JSON.stringify(r);
+  assert.doesNotMatch(json, /"_cw"|"_pw"/);
+});

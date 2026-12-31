@@ -96,7 +96,7 @@ function pushStep(steps, s) {
     last.fills += 1;
     if (s.reason && !last.reason) last.reason = s.reason;
     if (s.type === 'buy') last.avgAfter = s.avgAfter;
-    else { last.partial = s.partial; last.returnPct = s.returnPct; }
+    else { last.partial = s.partial; last.returnPct = s.returnPct; last._cw = (last._cw || 0) + (s._cw || 0); last._pw = (last._pw || 0) + (s._pw || 0); }
     return;
   }
   steps.push({ ...s, fills: 1 });
@@ -197,7 +197,7 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
       buyReasons: p.buys.map((b) => b.reason).filter(Boolean), sellReason: e.reason,
       partial,
     });
-    pushStep(p.steps, { type: 'sell', date: day, price: e.price, reason: e.reason, returnPct: r2(ret * 100), partial });
+    pushStep(p.steps, { type: 'sell', date: day, price: e.price, reason: e.reason, returnPct: r2(ret * 100), partial, _cw: rate ? p.avg * q * rate : 0, _pw: rate ? (e.price - p.avg) * q * rate : 0 });
     markers.push({ type: 'sell', name: p.name, code: p.code, market: MARKET_BY_CUR[p.currency], currency: p.currency, date: day, price: e.price, returnPct: r2(ret * 100) });
     p.qty -= q;
     if (p.qty <= 0) {
@@ -288,6 +288,12 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
     delete r._costW; delete r._pnlW;
   }
   for (const o of open) delete o._costW;
+  // 매도 단계별 가중치(Portfolio 실현 누적선용): 같은 기준(전체 실현 원가 대비 %)으로만 내보내고 원 금액은 지운다
+  const share = (v) => (costKrw > 0 ? Math.round((v / costKrw) * 1e6) / 1e4 : null);
+  for (const x of [...rounds, ...open]) for (const st of x.steps || []) {
+    if (st.type === 'sell') { st.costSharePct = st._cw > 0 ? share(st._cw) : null; st.pnlSharePct = st._cw > 0 ? share(st._pw) : null; }
+    delete st._cw; delete st._pw;
+  }
 
   return {
     basis: '실현 거래 기준 · 세전·수수료 전 · 이동평균 단가. 누적 수익률은 금액 가중(외화는 매도일 기준환율로 가중치만 원화 환산), 원화 손익률은 체결일 기준환율로 환차 포함. 승률·평균은 매매 단위(첫 매수~전량 매도)',
