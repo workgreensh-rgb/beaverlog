@@ -36,8 +36,7 @@
   }
   .wrap { max-width: 1500px; margin: 0 auto; padding: 22px clamp(18px, 4vw, 56px) 80px; }
 
-  /* 실전 기록 탭 전용 (v10 확정값): 이 탭만 PC 80% 축소를 끄고 체험판과 같은 실제 크기로 표시 */
-  @media (min-width: 900px) { body.rl-mode { zoom: 1; } }
+  /* 실전 기록 탭 전용 (v10 확정값): 다른 탭과 같은 PC 80% 배율 유지 */
   @media (min-width: 1200px) {
     body.rl-mode .wrap { max-width: 1820px; padding: 22px 32px 24px; }
     body.rl-mode header { margin-bottom: 13px; }
