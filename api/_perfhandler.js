@@ -32,7 +32,7 @@ let sectorCache = { at: 0, map: null };
 const norm = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
 
 export function buildSectorMap(html) {
-  const byCode = new Map(), byTicker = new Map(), byName = new Map();
+  const byCode = new Map(), byTicker = new Map(), byName = new Map(), codeByName = new Map();
   const re = /\{"ticker":"[^{}]*?"sec1":"[^"]*"[^{}]*?\}/g;
   for (const raw of html.match(re) || []) {
     let o; try { o = JSON.parse(raw); } catch { continue; }
@@ -41,11 +41,12 @@ export function buildSectorMap(html) {
     const t = String(o.ticker || '');
     const kr = t.match(/^(\d{6})\s+K[SQ]\b/);
     if (kr && !byCode.has(kr[1])) byCode.set(kr[1], v);
+    if (kr) { const k = norm(o.name); if (k && !codeByName.has(k)) codeByName.set(k, kr[1]); }
     const head = norm(t.split(' ')[0]);
     if (head && !byTicker.has(head)) byTicker.set(head, v);
     for (const n of [o.name, o.en]) { const k = norm(n); if (k && !byName.has(k)) byName.set(k, v); }
   }
-  return { byCode, byTicker, byName, size: byName.size };
+  return { byCode, byTicker, byName, codeByName, size: byName.size };
 }
 
 async function loadSectors() {
@@ -67,6 +68,11 @@ export function sectorLookup(m) {
     const k = norm(name);
     return m.byName.get(k) || m.byTicker.get(k) || null;
   };
+}
+
+// 국내 종목명 → 6자리 코드 (매수·매도 기록의 종목 키 통일용)
+export function codeLookup(m) {
+  return (name) => (m && m.codeByName ? m.codeByName.get(norm(name)) || null : null);
 }
 
 // 보유 종목 현재가: 비버모투 시세 API (국내 6자리 코드·미국 티커만). 실패하면 평가 생략
@@ -100,12 +106,16 @@ export default async function handler(req, res) {
     const needs = new Set();
     computePerformance(posts, (cur, date) => { if (cur !== 'KRW') needs.add(`${cur}|${date}`); return 1; });
     const [fx, sm] = await Promise.all([loadFx(needs), loadSectors()]);
-    const result = computePerformance(posts, (cur, date) => (cur === 'KRW' ? 1 : fx.get(`${cur}|${date}`) || null), sectorLookup(sm));
+    const result = computePerformance(posts, (cur, date) => (cur === 'KRW' ? 1 : fx.get(`${cur}|${date}`) || null), sectorLookup(sm), codeLookup(sm));
     await attachLive(result.open);
     result.sectorSource = sm ? `ATLAS (${sm.size}종목)` : 'ATLAS 응답 없음 · 미분류로 표시';
 
-    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-    return res.status(200).json({ ok: true, asof: new Date().toISOString(), ...result });
+    // 확인 필요 목록(issues)은 주인장 키가 맞을 때만 내보낸다
+    const key = String((req.query && req.query.key) || '');
+    const owner = Boolean(process.env.VIEW_KEY) && key === process.env.VIEW_KEY;
+    if (!owner) delete result.issues;
+    res.setHeader('Cache-Control', owner ? 'private, no-store' : 's-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({ ok: true, asof: new Date().toISOString(), owner, ...result });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ ok: false, error: 'db error' });

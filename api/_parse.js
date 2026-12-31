@@ -29,8 +29,30 @@ function cleanName(s) {
   return t;
 }
 
+// 국내 상장 ETF·ETN 운용사 브랜드 (이름에 '미국'·'일본' 등이 있어도 원화 거래)
+export const KR_FUND_RE = /(?:^|[\s\[\]:：,|·])(?:KODEX|TIGER|ACE|SOL|RISE|PLUS|KIWOOM|HANARO|KOSEF|ARIRANG|TIMEFOLIO|KBSTAR|KINDEX|TREX|FOCUS|BNK|UNICORN|마이티|에셋플러스|파워|히어로즈|WOORI|DAISHIN343|1Q|TRUSTON)(?=[\s가-힣A-Z0-9&(]|$)/;
+
+// 금액에 붙은 통화 표시 (종목명 속 국가어보다 강한 근거)
+function strongCurrency(t) {
+  if (/HKD|HK\$|\d\s*홍콩\s*달러/i.test(t)) return 'HKD';
+  if (/JPY|¥|￥|円|\d\s*엔(?![가-힣])/i.test(t)) return 'JPY';
+  if (/CNY|CNH|\d\s*위안/i.test(t)) return 'CNY';
+  if (/USD|\$|\d\s*달러/i.test(t)) return 'USD';
+  if (/\d\s*원(?![가-힣])/.test(t)) return 'KRW';
+  return null;
+}
+
 // 통화 판별 (표시가 없으면 원화)
+//   1) 금액에 붙은 통화 표시  2) 국내 ETF 브랜드·6자리 종목코드 → 원화  3) 국가·거래소 이름
 export function detectCurrency(t) {
+  const strong = strongCurrency(t);
+  if (strong) return strong;
+  if (KR_FUND_RE.test(t) || /\(A?\d{6}\)|\bA\d{6}\b/.test(t)) return 'KRW';
+  return detectCurrencyLegacy(t);
+}
+
+// 이전 판별 규칙 (국가어만으로 판단). 과거 기록과 비교할 때만 쓴다
+export function detectCurrencyLegacy(t) {
   if (/HKD|HK\$|홍콩\s*달러|홍콩|HKEX/i.test(t)) return 'HKD';
   if (/JPY|¥|￥|円|\d\s*엔(?![가-힣])|엔화|일본|도쿄|TSE/i.test(t)) return 'JPY';
   if (/CNY|CNH|위안|중국\s*A|상해|상하이|심천|선전|SSE|SZSE/i.test(t)) return 'CNY';
@@ -77,7 +99,8 @@ export function parseFill(raw) {
   const code = codeM && /\(A?\d{6}\)|A\d{6}|종목코드/.test(t) ? codeM[1] : null;
 
   if (isUS) {
-    const tickers = (t.match(/\b[A-Z]{1,5}(?:\.[A-Z])?\b/g) || []).filter((w) => !NOT_TICKER.has(w));
+    // 'S&P'의 S처럼 기호·한글에 붙은 대문자는 티커로 보지 않는다
+    const tickers = (t.match(/(?<![&\w가-힣])[A-Z]{1,5}(?:\.[A-Z])?(?![&\w가-힣])/g) || []).filter((w) => !NOT_TICKER.has(w));
     if (tickers.length) symbol = tickers[0];
   }
   if (!symbol) {

@@ -11,7 +11,7 @@ import { tradeGroupKey, groupTotals } from './_tradegroup.js';
 //   - 국내 종목명·ETF·종목코드 해석 (해석기는 _parse.js)
 //   - 인증번호·보안 문자는 저장·전송하지 않음
 //   - 미체결·거부·취소 문자는 일지에 남기지 않음
-//   - 중복 판단: 같은 원문이 60초 안에 다시 오면 중복. 60초 뒤 같은 문구는 별개 체결(분할체결)로 기록
+//   - 중복 판단: 같은 원문이 60초 안에 다시 오면 '[중복의심]'으로 저장(성과 제외·확인 필요 표시). 60초 뒤 같은 문구는 별개 체결(분할체결)로 기록
 //   - test=1 이거나 문자 본문에 '모의테스트'가 있으면 제목과 알림에 [모의] 표시
 
 const sql = neon(process.env.DATABASE_URL);
@@ -88,10 +88,12 @@ export default async function handler(req, res) {
       SELECT 1 FROM journal_posts
       WHERE tg_msg_id LIKE ${'trade:' + hash + ':%'}
         AND posted_at > now() - make_interval(secs => ${DUP_WINDOW_SEC})`;
-    if (dup.length) return res.status(200).json({ ok: true, duplicate: true });
+    // v3: 60초 안의 같은 문자도 버리지 않고 '[중복의심]'으로 저장 → 성과에서 빠지고 실전 기록 「확인 필요」에 표시
+    //     (같은 수량·단가로 연속 체결된 실제 분할 체결이 누락되지 않게). 묶음 합계에도 넣지 않는다
+    const suspect = dup.length > 0;
 
     const when = seoulStamp();
-    const groupKey = f.ok ? tradeGroupKey(f, test, when.slice(0, 10)) : null;
+    const groupKey = f.ok && !suspect ? tradeGroupKey(f, test, when.slice(0, 10)) : null;
     const head = f.ok ? `${f.side} ${f.symbol} ${f.qty}주 @${f.price}` : null;
     const title = tag + (head || `체결 기록 (자동 해석 실패 · ${when})`);
 
@@ -121,6 +123,7 @@ export default async function handler(req, res) {
       `[통화] ${f.currency}`,
       `[기록시각] ${when} KST`,
       test ? '[구분] 모의 테스트' : '',
+      suspect ? '[중복의심] 60초 안에 같은 체결 문자 재수신 · 성과 제외 (실제 분할 체결이면 확인 필요)' : '',
       link,
       prevReason,
       '[사유] (답장 대기)',
@@ -146,6 +149,7 @@ export default async function handler(req, res) {
     let notified = false;
     if (owner && process.env.TG_TOKEN) {
       const lines = [
+        ...(suspect ? ['⚠️ 60초 안에 같은 체결 문자가 다시 왔어요. 중복 의심으로 저장했고 성과에서는 빠집니다. 실제로 같은 수량·단가로 두 번 체결됐다면 알려주세요.'] : []),
         f.ok
           ? `🔔 ${tag}${f.side} 체결 · ${f.symbol} 이번 ${f.qty}주 @${fmt(f.price, f.currency)}`
           : `🔔 ${tag}체결 문자가 들어왔는데 자동 해석에 실패했어요`,
@@ -168,7 +172,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({ ok: true, parsed: f, notified, test });
+    return res.status(200).json({ ok: true, parsed: f, notified, test, ...(suspect ? { duplicate: true, stored: 'suspect' } : {}) });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ ok: false, error: String(e.message || e) });

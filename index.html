@@ -319,6 +319,27 @@
   .rl-why { font-size: 13px; margin-top: 2px; } .rl-why span { color: var(--paper-dim); margin-right: 6px; }
   .rl-tl { display: block; margin: 4px 0; }
   .rl-foot { font-size: 11px; color: var(--paper-dim); line-height: 1.7; margin-top: 6px; }
+  .rl-x { margin-top: 8px; }
+  .rl-more { list-style: none; cursor: pointer; min-height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--log-edge); border-radius: 8px; color: var(--river); font-size: 13px; }
+  .rl-more::-webkit-details-marker, .rl-issue summary::-webkit-details-marker { display: none; }
+  .rl-x .o, .rl-issue .o { display: none; } .rl-x[open] > summary .o, .rl-issue[open] > summary .o { display: inline; } .rl-x[open] > summary .c, .rl-issue[open] > summary .c { display: none; }
+  .rl-x[open] > .rl-more { margin-bottom: 6px; }
+  .rl-tr:has(.rl-x[open]) .rl-brief { display: none; }
+  .rl-steps { border-left: 2px solid var(--log-edge); margin-left: 4px; }
+  .rl-step { display: grid; grid-template-columns: 44px 34px 84px minmax(0, 1fr); gap: 8px; padding: 5px 0 5px 10px; font-size: 13px; align-items: baseline; }
+  .rl-stw { min-width: 0; } .rl-sr { display: block; font-size: 12px; }
+  .rl-issue { border-color: var(--amber); }
+  .rl-issue > summary { list-style: none; cursor: pointer; min-height: 44px; align-items: center; border-bottom: 0; }
+  .rl-issue[open] > summary { border-bottom: 1px solid var(--log-edge); }
+  .rl-issue > summary b { color: var(--amber); }
+  .rl-issue em { font-style: normal; color: var(--river); margin-left: 6px; }
+  .rl-trh .ret { white-space: nowrap; }
+  @media (max-width: 560px) {
+    .rl-step { grid-template-columns: 40px 32px minmax(0, 1fr); row-gap: 0; }
+    .rl-stw { grid-column: 2 / -1; }
+    .rl-issue > summary { flex-wrap: wrap; row-gap: 2px; }
+    .rl-issue > summary .rl-hint { display: none; }
+  }
 
   /* ATLAS 바로가기 */
   .atlasbtn { text-decoration: none; display: inline-block; color: var(--river); border-color: var(--river); font-weight: 600; letter-spacing: 0.06em; }
@@ -732,9 +753,12 @@
   }
   let rlData = null;
   let rlRequest = null;
+  let rlKey = null;
   function loadRealData() {
+    const key = sessionStorage.getItem('beaverkey') || '';
+    if (rlKey !== key) { rlKey = key; rlRequest = null; rlData = null; } // 로그인·로그아웃 시 확인 필요 목록 포함 여부가 바뀐다
     if (!rlRequest) {
-      rlRequest = fetch('/api/performance')
+      rlRequest = fetch('/api/performance' + (key ? '?key=' + encodeURIComponent(key) : ''))
         .then((r) => { if (!r.ok) throw new Error('performance unavailable'); return r.json(); })
         .then((data) => { if (!data.ok) throw new Error('performance unavailable'); rlData = data; return data; })
         .catch((e) => { rlRequest = null; throw e; });
@@ -749,48 +773,65 @@
     }
     if (filter !== '실전기록') return;
     const d = rlData, s = d.summary;
-    const open = d.open || [], closed = d.closed || [];
-    const evalOf = (x) => { const o = open.find((y) => (y.code || y.name) === (x.code || x.name)); return o && o.evalPct != null ? o : null; };
+    const open = d.open || [], rounds = d.rounds || [];
+    const keyOf = (x) => x.code || x.name;
+    const evalOf = (x) => { const o = open.find((y) => keyOf(y) === keyOf(x)); return o && o.evalPct != null ? o : null; };
     const unreal = (x) => { const o = evalOf(x); return o && x.openCostSharePct ? x.openCostSharePct * o.evalPct / 100 : 0; };
     const stocks = (d.stocks || []).map((x) => ({ ...x, totalPct: x.weightPct ? ((x.realizedPnlSharePct || 0) + unreal(x)) / x.weightPct * 100 : null }));
-    const total = stocks.reduce((a, x) => a + (x.realizedPnlSharePct || 0) + unreal(x), 0);
-    const missing = open.filter((o) => o.evalPct == null).length;
-    const wins = Math.round((s.winRatePct || 0) * s.closedTrades / 100);
+    const missingOf = (x) => x.holding && !evalOf(x);
     const secs = {};
-    stocks.forEach((x) => { const g = secs[x.sector] || (secs[x.sector] = { sector: x.sector, w: 0, pnl: 0, n: 0 }); g.w += x.weightPct || 0; g.pnl += (x.realizedPnlSharePct || 0) + unreal(x); g.n++; });
+    stocks.forEach((x) => { const g = secs[x.sector] || (secs[x.sector] = { sector: x.sector, w: 0, pnl: 0, n: 0, miss: 0 }); g.w += x.weightPct || 0; g.pnl += (x.realizedPnlSharePct || 0) + unreal(x); g.n++; if (missingOf(x)) g.miss++; });
     const secList = Object.values(secs).sort((a, b) => b.w - a.w);
     const kpi = (l, v, sub, c) => `<div class="rl-kpi"><div class="l">${l}</div><div class="v ${c || ''}">${v}</div><div class="s">${sub}</div></div>`;
+    const tagOf = (x) => [x.sector, RL_MKT[x.market]].filter(Boolean).map(esc).join(' · ');
+    const noQuote = (o) => (o.market === 'KR' ? (o.code ? '현재가 조회 실패' : '종목코드 미확인') : o.market === 'US' ? '현재가 조회 실패' : `${RL_MKT[o.market] || '해외'} 시장 현재가 미연동`);
+    const stepRows = (steps, cur) => {
+      let buys = 0;
+      return `<div class="rl-steps">${steps.map((st) => {
+        const isBuy = st.type === 'buy';
+        const what = isBuy
+          ? (buys++ === 0 ? '첫 매수' : `추가 매수 · 평균 ${rlMoney(st.avgAfter, cur)}`)
+          : `${st.partial ? '일부 매도' : '전량 매도'} <span class="${rlCls(st.returnPct)}">${rlPct(st.returnPct)}</span>`;
+        const fills = st.fills > 1 ? ` · 분할 체결 ${st.fills}회 묶음` : '';
+        return `<div class="rl-step"><span class="rl-mute">${rlMd(st.date)}</span><b class="${isBuy ? 'rl-up' : 'rl-dn'}">${isBuy ? '매수' : '매도'}</b><span>${rlMoney(st.price, cur)}</span><span class="rl-stw">${what}${fills}${st.reason ? `<span class="rl-mute rl-sr">${esc(st.reason)}</span>` : ''}</span></div>`;
+      }).join('')}</div>`;
+    };
+    const chartOf = (steps, cur) => rlTimeline(steps.map((st) => ({ date: st.date, price: st.price, type: st.type })), cur);
+    const more = (steps, cur) => (steps.length > 1
+      ? `<details class="rl-x"><summary class="rl-more"><span class="c">매매 기록 전체 보기 (${steps.length}건) ▾</span><span class="o">접기 ▴</span></summary>${chartOf(steps, cur)}${stepRows(steps, cur)}</details>` : '');
+    const ISSUE = { unmatched_sell: '짝 없는 매도', oversell: '초과 매도', duplicate: '중복 의심', currency_fixed: '통화 보정', currency_mismatch: '통화 불일치' };
+    const issues = d.issues || [];
     list.innerHTML = `
       <div class="rl-head"><h2>실전 매매 기록</h2><div class="rl-basis">실제 계좌 체결 기준 · 세전·수수료 전 · 수량과 금액은 공개하지 않습니다</div></div>
       <div class="rl-kpis">
-        ${kpi('실현 누적 수익률', rlPct(s.cumulativeReturnPct), '금액 가중', rlCls(s.cumulativeReturnPct))}
-        ${kpi('투입원가 대비 총손익', stocks.length ? rlPct(total) : '-', missing ? `보유 ${missing}종목 시세 미반영` : '실현 + 보유 평가', rlCls(total))}
-        ${kpi('승률', s.winRatePct == null ? '-' : Math.round(s.winRatePct) + '%', s.closedTrades ? `${wins}승 ${s.closedTrades - wins}패` : '실현 거래 없음')}
-        ${kpi('평균 보유', s.avgHoldDays == null ? '-' : Math.round(s.avgHoldDays) + '일', s.avgReturnPct == null ? '' : '거래당 평균 ' + rlPct(s.avgReturnPct))}
+        ${kpi('실현 누적 수익률', rlPct(s.cumulativeReturnPct), '금액 가중 · 현지통화 기준', rlCls(s.cumulativeReturnPct))}
+        ${kpi('원화 손익률', rlPct(s.krwReturnPct), s.krwComplete === false ? '체결일 환율 · 일부 환율 없음(추정)' : '체결일 환율 적용 · 환차 포함', rlCls(s.krwReturnPct))}
+        ${kpi('승률', s.winRatePct == null ? '-' : Math.round(s.winRatePct) + '%', s.closedTrades ? `${s.wins}승 ${s.losses}패 · 매매 단위` : '실현 거래 없음')}
+        ${kpi('평균 보유', s.avgHoldDays == null ? '-' : Math.round(s.avgHoldDays) + '일', s.avgReturnPct == null ? '' : '매매 단위 평균 ' + rlPct(s.avgReturnPct))}
       </div>
+      ${issues.length ? `<details class="rl-card rl-issue"><summary class="rl-ch"><b>확인 필요 ${issues.length}건</b><span><span class="rl-hint">본인에게만 표시 · 성과 계산에서 제외·보정 중</span><em class="c">펼치기 ▾</em><em class="o">접기 ▴</em></span></summary><div class="rl-bd">${issues.map((it) => `<div class="rl-why"><span>${ISSUE[it.type] || '확인'}</span>${esc(it.name)} · ${rlMd(it.date)} ${esc(it.side || '')} · ${esc(it.text)}</div>`).join('')}</div></details>` : ''}
       <div class="rl-grid">
-        <div class="rl-card"><div class="rl-ch"><b>섹터별</b><span>투입원가 기준 비중</span></div><div class="rl-bd">${secList.length
+        <div class="rl-card"><div class="rl-ch"><b>섹터별</b><span>투입원가 기준 비중 · 실현 + 보유 평가 손익률</span></div><div class="rl-bd">${secList.length
           ? `<div class="rl-bar">${secList.map((g, i) => `<div style="width:${g.w}%;background:${RL_PAL[i % RL_PAL.length]}" title="${esc(g.sector)} ${g.w.toFixed(1)}%"></div>`).join('')}</div>` +
-            secList.map((g, i) => { const r = g.w ? g.pnl / g.w * 100 : null; return `<div class="rl-srow"><span class="rl-sw" style="background:${RL_PAL[i % RL_PAL.length]}"></span><span>${esc(g.sector)}<span class="rl-tag">${g.n}종목</span></span><span class="rl-r rl-mute">${g.w.toFixed(1)}%</span><span class="rl-r ${rlCls(r)}">${rlPct(r, 1)}</span></div>`; }).join('')
+            secList.map((g, i) => { const r = g.w ? g.pnl / g.w * 100 : null; return `<div class="rl-srow"><span class="rl-sw" style="background:${RL_PAL[i % RL_PAL.length]}"></span><span>${esc(g.sector)}<span class="rl-tag">${g.n}종목${g.miss ? ' · 시세 미반영 ' + g.miss : ''}</span></span><span class="rl-r rl-mute">${g.w.toFixed(1)}%</span><span class="rl-r ${rlCls(r)}">${rlPct(r, 1)}</span></div>`; }).join('')
           : '<div class="rl-mute">아직 기록이 없습니다</div>'}</div></div>
         <div class="rl-card"><div class="rl-ch"><b>종목별</b><span>비중 · 손익률</span></div><div class="rl-bd">${stocks.length
-          ? stocks.map((x) => `<div class="rl-row"><span>${esc(x.name)}<span class="rl-tag">${esc(x.sector)}${RL_MKT[x.market] ? ' · ' + RL_MKT[x.market] : ''} · ${x.buys + x.sells}회${x.holding ? ' · 보유' : ''}</span></span><span class="rl-r"><span class="rl-mute" style="margin-right:10px">${(x.weightPct || 0).toFixed(1)}%</span><b class="${rlCls(x.totalPct)}">${rlPct(x.totalPct, 1)}</b></span></div>`).join('')
+          ? stocks.map((x) => `<div class="rl-row"><span>${esc(x.name)}<span class="rl-tag">${tagOf(x)} · ${x.buys + x.sells}회${x.holding ? ' · 보유' : ''}</span></span><span class="rl-r"><span class="rl-mute" style="margin-right:10px">${(x.weightPct || 0).toFixed(1)}%</span>${missingOf(x) && !x.realizedPnlSharePct ? '<span class="rl-mute">시세 미지원</span>' : `<b class="${rlCls(x.totalPct)}">${rlPct(x.totalPct, 1)}</b>`}</span></div>`).join('')
           : '<div class="rl-mute">아직 기록이 없습니다</div>'}</div></div>
       </div>
       <div class="rl-grid">
+      <div class="rl-card"><div class="rl-ch"><b>실현 거래 · 종목별</b><span>${rounds.length ? rounds.length + '건 · 매매 단위' : ''}</span></div><div class="rl-bd">${rounds.length ? rounds.map((c) => `
+        <div class="rl-tr"><div class="rl-trh"><b>${esc(c.name)}<span class="rl-tag">${tagOf(c)}</span></b><span class="ret ${rlCls(c.returnPct)}">${rlPct(c.returnPct)}</span></div>
+          <div class="rl-meta">${rlMd(c.buyDate)} 첫 매수 → ${rlMd(c.sellDate)} 전량 매도 · ${c.holdDays}일 · 매수 ${c.buyCount}회 · 매도 ${c.sellCount}회${c.currency !== 'KRW' ? ' · 현지통화 기준' + (c.krwReturnPct != null ? ' (원화 ' + rlPct(c.krwReturnPct) + ')' : '') : ''}</div>
+          <div class="rl-brief">${c.firstBuyReason ? `<div class="rl-why"><span>첫 매수</span>${esc(c.firstBuyReason)}</div>` : ''}${c.lastSellReason ? `<div class="rl-why"><span>마지막 매도</span>${esc(c.lastSellReason)}</div>` : ''}</div>
+          ${more(c.steps || [], c.currency)}</div>`).join('') : '<div class="rl-mute">아직 실현한 거래가 없습니다</div>'}</div></div>
       <div class="rl-card"><div class="rl-ch"><b>보유 중</b><span>${open.length ? open.length + '종목' : ''}</span></div><div class="rl-bd">${open.length ? open.map((o) => `
-        <div class="rl-tr"><div class="rl-trh"><b>${esc(o.name)}<span class="rl-tag">${esc(o.sector || '')}${RL_MKT[o.market] ? ' · ' + RL_MKT[o.market] : ''}</span></b><span class="ret ${o.evalPct != null ? rlCls(o.evalPct) : 'rl-mute'}">${o.evalPct != null ? rlPct(o.evalPct) : '시세 미지원'}<span class="rl-tag">평가</span></span></div>
-          <div class="rl-meta">${rlMd(o.buyDate)} 첫 매수 · 평균 타점 ${rlMoney(o.avgEntry, o.currency)}${o.livePrice ? ' · 현재가 ' + rlMoney(o.livePrice, o.currency) : ''}${(o.entries || []).length > 1 ? ' · 분할매수 ' + o.entries.length + '회' : ''}</div>
-          ${rlTimeline((o.entries || []).map((p) => ({ ...p, type: 'buy' })), o.currency)}
-          ${(o.reasons || []).map((r) => `<div class="rl-why"><span>매수 사유</span>${esc(r)}</div>`).join('')}</div>`).join('') : '<div class="rl-mute">보유 중인 종목이 없습니다</div>'}</div></div>
-      <div class="rl-card"><div class="rl-ch"><b>실현 거래</b><span>${closed.length ? closed.length + '건' : ''}</span></div><div class="rl-bd">${closed.length ? closed.map((c) => `
-        <div class="rl-tr"><div class="rl-trh"><b>${esc(c.name)}<span class="rl-tag">${RL_MKT[c.market] || ''}${c.partial ? ' · 일부 매도' : ''}</span></b><span class="ret ${rlCls(c.returnPct)}">${rlPct(c.returnPct)}</span></div>
-          <div class="rl-meta">${rlMd(c.buyDate)} 매수 ${rlMoney(c.avgEntry, c.currency)} → ${rlMd(c.sellDate)} 매도 ${rlMoney(c.sellPrice, c.currency)} · ${c.holdDays}일${c.currency !== 'KRW' ? ' · 현지통화 기준' : ''}</div>
-          ${rlTimeline((c.entries || []).map((p) => ({ ...p, type: 'buy' })).concat([{ date: c.sellDate, price: c.sellPrice, type: 'sell' }]), c.currency)}
-          ${(c.buyReasons || []).map((r) => `<div class="rl-why"><span>매수 사유</span>${esc(r)}</div>`).join('')}
-          ${c.sellReason ? `<div class="rl-why"><span>매도 사유</span>${esc(c.sellReason)}</div>` : ''}</div>`).join('') : '<div class="rl-mute">아직 실현한 거래가 없습니다</div>'}</div></div>
+        <div class="rl-tr"><div class="rl-trh"><b>${esc(o.name)}<span class="rl-tag">${tagOf(o)}</span></b><span class="ret ${o.evalPct != null ? rlCls(o.evalPct) : 'rl-mute'}">${o.evalPct != null ? rlPct(o.evalPct) : '시세 미지원'}<span class="rl-tag">평가</span></span></div>
+          <div class="rl-meta">${rlMd(o.buyDate)} 첫 매수 · 평균 ${rlMoney(o.avgEntry, o.currency)}${o.livePrice ? ' · 현재가 ' + rlMoney(o.livePrice, o.currency) : ' · ' + noQuote(o)}${o.buyCount > 1 ? ' · 분할매수 ' + o.buyCount + '회' : ''}${o.sellCount ? ` · 일부 매도 ${o.sellCount}회 실현 ${rlPct(o.partialRealizedPct)}` : ''}</div>
+          <div class="rl-brief">${o.firstBuyReason ? `<div class="rl-why"><span>매수 사유</span>${esc(o.firstBuyReason)}</div>` : ''}</div>
+          ${more(o.steps || [], o.currency)}</div>`).join('') : '<div class="rl-mute">보유 중인 종목이 없습니다</div>'}</div></div>
       </div>
-      <div class="rl-foot">기준: ${esc(d.basis)}<br>비중은 누적 투입원가 기준이며 외화 종목은 매수일 기준환율로 환산한 추정치입니다. 섹터 분류: ATLAS.<br>보유 종목 평가는 국내·미국 시세로 계산하며, 그 외 시장은 평가에서 빠집니다. 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>`;
+      <div class="rl-foot">기준: ${esc(d.basis)}<br>비중은 누적 투입원가 기준이며 외화 종목은 매수일 기준환율로 환산한 추정치입니다. 같은 날 같은 단가의 분할 체결은 한 줄로 묶어 표시합니다. 섹터 분류: ATLAS.<br>보유 종목 평가는 국내·미국 시세로 계산하며, 그 외 시장은 평가에서 빠집니다. 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>`;
   }
 
   // ── AI 탭: 공개용 관제센터 (익명화 정적 데이터 · 내부 원본과 연결되지 않음) ──
