@@ -910,7 +910,7 @@
   }
   // ── 실전 기록 v10 · 운용 성과 보드 (ChatGPT 체험판 v10 CSS 기준, 2026-12-31) ──
   // 데이터 원칙: NAV 없는 운용수익률·MDD·Sharpe·월간 수익률은 미집계. 시장·종목 비교선은 서버에 쌓인 일별 종가만 사용(결측 미보간)
-  let rlPer = 'YTD', rlMon = null, rlFilter = 'all', rlPick = '', rlOpen = null;
+  let rlPer = '전체', rlMon = null, rlFilter = 'all', rlPick = '', rlOpen = null;
   const rlDay = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10);
   const rlDot = (d) => d.replace(/-/g, '.');
   function rlRange(d) {
@@ -1015,9 +1015,11 @@
       let c = 0, pn = 0, v = 0; const pts = [[base, 0]];
       for (const x of ev) { const dd = x.date < base ? base : x.date; pts.push([dd, v]); c += x.costSharePct; pn += x.pnlSharePct || 0; v = (pn / c) * 100; pts.push([dd, v]); }
       const last = pts[pts.length - 1][0]; if (endDay > last) pts.push([endDay, v]);
-      return { pts, baseDay: base, lastDay: pts[pts.length - 1][0], ret: v };
+      // MDD(실현 기준): 누적 곡선 1+v/100 의 고점 대비 최대 하락
+      let peak = 1, mdd = 0; for (const [, x] of pts) { const w = 1 + x / 100; if (w > peak) peak = w; mdd = Math.min(mdd, w / peak - 1); }
+      return { pts, baseDay: base, lastDay: pts[pts.length - 1][0], ret: v, mdd: mdd * 100 };
     })();
-    const lines = [pf && { ...pf, color: '#93ca9e', dash: [] }, ...mLines];
+    const lines = [...mLines, pf && { ...pf, color: '#93ca9e', dash: [], width: 3 }].filter(Boolean);
     const basisDays = lines.length ? `${md(lines[0].baseDay)} 종가 대비 · ${md(lines.reduce((a, l) => (l.lastDay > a ? l.lastDay : a), ''))}까지 · 각 거래 통화 기준(S&amp;P 500 달러) · 배당 제외` : '';
     const months = Array.from({ length: 12 }, (_, i) => { const k = `${R.year}-${String(i + 1).padStart(2, '0')}`; const fut = k > rlDay(d.asof).slice(0, 7);
       return `<button class="cursor-interaction ${rlMon === k ? 'picked' : ''}" data-rlm="${k}" ${fut ? 'disabled' : ''}>${i + 1}월<br>미집계</button>`; }).join('');
@@ -1029,10 +1031,10 @@
     list.innerHTML = `<div id="rl3"><main class="board">
       <div class="boardhead">
         <div class="titleblock"><h2>실전 기록 · 운용 성과</h2><div class="sub">${rlDot(R.start)} – ${rlDot(R.end)} · 원화 · 기준일 ${s5(rlDay(d.asof))} · 세전·수수료 전</div></div>
-        <div class="kpi"><div class="sub">운용 수익률</div><strong>미집계</strong></div>
+        <div class="kpi"><div class="sub">운용 수익률 · 실현 기준</div><strong class="${pf ? cls(pf.ret) : ''}">${pf ? fmtP(pf.ret) : '미집계'}</strong></div>
         <div class="kpi"><div class="sub">S&amp;P 500</div><strong class="${sp ? cls(sp.ret) : ''}">${sp ? fmtP(sp.ret) : '미집계'}</strong></div>
         <div class="kpi"><div class="sub">KOSPI</div><strong class="${ko ? cls(ko.ret) : ''}">${ko ? fmtP(ko.ret) : '미집계'}</strong></div>
-        <div class="kpi"><div class="sub">MDD</div><strong>—</strong></div>
+        <div class="kpi"><div class="sub">MDD · 실현 기준</div><strong class="${pf && pf.mdd < 0 ? 'red' : ''}">${pf ? (pf.mdd < 0 ? pf.mdd.toFixed(2) + '%' : '0.00%') : '—'}</strong></div>
         <div class="periods" aria-label="기간">${per}</div>
       </div>
       <div class="topgrid">
@@ -1056,7 +1058,7 @@
         <div class="recordslist" id="rl3-list" tabindex="0" aria-label="투자 기록 목록 스크롤 영역">${shown.length ? shown.map(card).join('') : '<div class="sub" style="padding:15px 0;text-align:center">해당 기간에 표시할 투자 기록이 없습니다.</div>'}</div>
       </section>
       <div class="bottomgrid"><section class="panel"><div class="panelhead"><h3>월간 수익률 · ${R.year}</h3></div><div class="months">${months}</div></section><section class="panel"><div class="panelhead"><h3>전략별 성과</h3><span class="sub">종료 매매 평균 수익률</span></div><div class="strategy">전략이 기록된 종료 매매가 없습니다.<br>매매일지에 전략 항목이 생기면 이 자리에 표시됩니다.</div></section></div>
-      <div class="demo">기준: ${esc(d.basis)}<br>운용 수익률·MDD·Sharpe·월간 수익률은 거래 원장과 일별 NAV 확보 후 표시. 실현 매매 수익률은 매매일지 체결 기록 기준(원장 미대조). 현재 자산 구성은 보유 원가 비중(평가액·현금 아님). ${mk.status === 'ok' ? '비교선: ' + esc(mk.basis) + ' · 시세 갱신 ' + (mk.refreshedAt ? new Date(mk.refreshedAt).toLocaleString('ko-KR') : '—') : '비교선: ' + esc(mkNote)} · 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>
+      <div class="demo">기준: ${esc(d.basis)}<br>운용 수익률·MDD는 실현 손익 기준(누적 실현 손익 ÷ 누적 매도 원가, 보유 평가손익 제외). Sharpe·월간 수익률은 일별 NAV 확보 후 표시. 실현 매매 수익률은 매매일지 체결 기록 기준(원장 미대조). 현재 자산 구성은 보유 원가 비중(평가액·현금 아님). ${mk.status === 'ok' ? '비교선: ' + esc(mk.basis) + ' · 시세 갱신 ' + (mk.refreshedAt ? new Date(mk.refreshedAt).toLocaleString('ko-KR') : '—') : '비교선: ' + esc(mkNote)} · 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>
     </main></div>`;
     rl3Draw(lines);
   }
@@ -1077,7 +1079,7 @@
     for (let v = lo; v <= hi + step / 100; v += step) { const y = yy(v); ctx.strokeStyle = Math.abs(v) < step / 100 ? '#7c6950' : '#473928'; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); ctx.fillText((Math.abs(v) < step / 100 ? '0' : Number(v.toFixed(2))) + '%', left - 6, y + 4); }
     ctx.textAlign = 'center';
     for (let i = 0; i < 5; i++) { const t = t0 + (t1 - t0) * i / 4; const dd = new Date(t).toISOString().slice(5, 10).replace('-', '/'); ctx.fillText(dd, left + (right - left) * i / 4, H - 5); }
-    lines.forEach((l) => { ctx.strokeStyle = l.color; ctx.lineWidth = 2; ctx.setLineDash(l.dash); ctx.beginPath(); l.pts.forEach((p, i) => { const x = xx(p[0]), y = yy(p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); });
+    lines.forEach((l) => { ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 1.6; ctx.setLineDash(l.dash); ctx.beginPath(); l.pts.forEach((p, i) => { const x = xx(p[0]), y = yy(p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); });
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#rl3 [data-rlp],#rl3 [data-rlm],#rl3 [data-rlf]');
