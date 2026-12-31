@@ -14,6 +14,17 @@ import { detectCurrency, parseFill } from './_parse.js';
 
 const num = (s) => (s == null ? null : Number(String(s).replace(/,/g, '')));
 
+// 공개용 사유: 금액·수량·단가·연락처처럼 보이는 부분은 가린다 (원본 기록은 그대로)
+const MONEY = /(?:[$₩¥€£]\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:억\s*원?|천만\s*원?|백만\s*원?|만\s*원?|천\s*원|원|주|달러|불|엔|위안|USD|KRW|JPY|HKD|CNY)(?![가-힣A-Za-z]))/g;
+export function safeReason(s) {
+  let t = String(s || '');
+  t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[비공개]');
+  t = t.replace(/\b0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}\b/g, '[비공개]');
+  t = t.replace(/\b\d{2,6}-\d{2,6}-\d{2,8}\b/g, '[비공개]');
+  t = t.replace(MONEY, '[비공개]');
+  return t.replace(/(\[비공개\]\s*){2,}/g, '[비공개] ').trim();
+}
+
 export const MARKET_BY_CUR = { KRW: 'KR', USD: 'US', JPY: 'JP', HKD: 'HK', CNY: 'CN' };
 export const normName = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
 
@@ -70,6 +81,7 @@ export function parsePost(p, issues = null) {
   const rm = body.match(/^\[사유\]\s*([\s\S]*?)(?=\n\[|\n---|$)/m);
   let reason = rm ? rm[1].trim() : '';
   if (!reason || reason.includes('답장 대기')) reason = '';
+  reason = safeReason(reason);
 
   const sm = body.match(/^\[섹터\]\s*([^\n]+)/m); // 수동 섹터 지정 (ATLAS 분류보다 우선)
   const sectorOverride = sm ? sm[1].trim().slice(0, 20) : null;
@@ -142,7 +154,7 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
 
     if (e.side === '매수') {
       if (!p || p.qty <= 0) {
-        p = { qty: 0, avg: 0, avgKrw: 0, krwOk: true, openedAt: e.at, name: e.name, code: e.code, currency: e.currency, explicitCurrency: e.explicitCurrency, buys: [], marks: [], steps: [], rPnl: 0, rCost: 0, rKrwPnl: 0, rKrwCost: 0, sellReasons: [] };
+        p = { qty: 0, avg: 0, avgKrw: 0, krwOk: true, openedAt: e.at, name: e.name, code: e.code, currency: e.currency, explicitCurrency: e.explicitCurrency, buys: [], marks: [], steps: [], rPnl: 0, rCost: 0, rKrwPnl: 0, rKrwCost: 0, rPnlW: 0, rCostW: 0, sellReasons: [] };
         pos.set(key, p);
       }
       if (e.code && !p.code) p.code = e.code;
@@ -170,6 +182,7 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
     if (rate) {
       pnlKrw += (e.price - p.avg) * q * rate; costKrw += p.avg * q * rate;
       st.pnlKrw += (e.price - p.avg) * q * rate; st.soldCostKrw += p.avg * q * rate;
+      p.rPnlW += (e.price - p.avg) * q * rate; p.rCostW += p.avg * q * rate;
       if (p.krwOk) { const pk = e.price * q * rate - p.avgKrw * q; krwPnl += pk; krwCost += p.avgKrw * q; p.rKrwPnl += pk; p.rKrwCost += p.avgKrw * q; }
       else krwComplete = false;
     } else { fxMissing++; krwComplete = false; }
@@ -200,6 +213,7 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
       buyDate: dayKST(p.openedAt), sellDate: endAt ? dayKST(endAt) : null,
       holdDays: daysBetween(p.openedAt, endAt || new Date()),
       returnPct: p.rCost > 0 ? r2((p.rPnl / p.rCost) * 100) : null,           // 현지통화, 매도 금액 가중
+      _costW: p.rCostW, _pnlW: p.rPnlW,                                          // 매도일 환율 원화 가중 (공개 전 % 로 바꿈)
       krwReturnPct: p.rKrwCost > 0 ? r2((p.rKrwPnl / p.rKrwCost) * 100) : null, // 환차 포함 (외화만 의미)
       buyCount: p.buys.length, sellCount: p.steps.filter((s) => s.type === 'sell').reduce((a, s) => a + s.fills, 0),
       firstBuyReason: firstBuy ? firstBuy.reason : '', lastSellReason: p.sellReasons.length ? p.sellReasons[p.sellReasons.length - 1] : '',
@@ -266,6 +280,14 @@ export function computePerformance(posts, fx = () => null, sectorOf = () => null
     realizedReturnPct: g.soldCostKrw > 0 ? r2((g.pnlKrw / g.soldCostKrw) * 100) : null,
     realizedPnlSharePct: pct(g.pnlKrw), openCostSharePct: pct(g.openCost),
   })).sort((a, b) => (b.weightPct || 0) - (a.weightPct || 0));
+
+  // 매매 단위별 가중치: 전체 실현 원가 대비 % (금액은 내보내지 않음) → 화면에서 기간별 실현 매매 수익률 재계산
+  for (const r of rounds) {
+    r.costSharePct = costKrw > 0 && r._costW > 0 ? Math.round((r._costW / costKrw) * 1e6) / 1e4 : null;
+    r.pnlSharePct = costKrw > 0 && r._costW > 0 ? Math.round((r._pnlW / costKrw) * 1e6) / 1e4 : null;
+    delete r._costW; delete r._pnlW;
+  }
+  for (const o of open) delete o._costW;
 
   return {
     basis: '실현 거래 기준 · 세전·수수료 전 · 이동평균 단가. 누적 수익률은 금액 가중(외화는 매도일 기준환율로 가중치만 원화 환산), 원화 손익률은 체결일 기준환율로 환차 포함. 승률·평균은 매매 단위(첫 매수~전량 매도)',

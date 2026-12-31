@@ -123,3 +123,30 @@ test('ATLAS 종목표에서 국내 이름 → 코드', async () => {
   assert.equal(codeLookup(m)('TIGER 반도체TOP10레버리지'), '999991');
   assert.equal(codeLookup(null)('x'), null);
 });
+
+test('공개 사유: 금액·수량·단가·연락처는 가림, 일반 문장과 %는 유지', async () => {
+  const { safeReason } = await import('../api/_perf.js');
+  assert.equal(safeReason('반등 구간 일부 차익 300만원'), '반등 구간 일부 차익 [비공개]');
+  assert.equal(safeReason('100주 @$12.5 추가, 2억 원 한도'), '[비공개] @[비공개] 추가, [비공개] 한도');
+  assert.equal(safeReason('문의 010-1234-5678 a@b.com'), '문의 [비공개]');
+  assert.equal(safeReason('목표가 도달 · 비중 30% 축소, 3분기 실적 개선'), '목표가 도달 · 비중 30% 축소, 3분기 실적 개선');
+  assert.equal(safeReason('주가 반등 기대'), '주가 반등 기대');
+});
+
+test('매매 단위 가중치(%)로 기간별 실현 매매 수익률 재계산 가능, 금액은 없음', () => {
+  const P = [
+    post(1, '매수 가상전자 10주 @1000', '[통화] KRW\n[사유] 1,000만원 투입\n---\n[원문] x', '2026-10-01T01:00:00Z'),
+    post(2, '매도 가상전자 10주 @1100', '[통화] KRW\n---\n[원문] x', '2026-10-05T01:00:00Z'),
+    post(3, '매수 가상화학 30주 @1000', '[통화] KRW\n---\n[원문] x', '2026-11-01T01:00:00Z'),
+    post(4, '매도 가상화학 30주 @900', '[통화] KRW\n---\n[원문] x', '2026-11-05T01:00:00Z'),
+  ];
+  const r = computePerformance(P, fx);
+  const [nov, oct] = r.rounds;
+  assert.deepEqual([oct.costSharePct, oct.pnlSharePct, nov.costSharePct, nov.pnlSharePct], [25, 2.5, 75, -7.5]);
+  const all = (oct.pnlSharePct + nov.pnlSharePct) / (oct.costSharePct + nov.costSharePct) * 100;
+  assert.equal(Math.round(all * 100) / 100, r.summary.cumulativeReturnPct); // −5%
+  assert.equal(oct.pnlSharePct / oct.costSharePct * 100, 10); // 10월만 고르면 +10%
+  const json = JSON.stringify(r);
+  assert.doesNotMatch(json, /_costW|_pnlW|1,000만원/);
+  assert.match(json, /\[비공개\] 투입/);
+});

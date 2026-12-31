@@ -334,6 +334,70 @@
   .rl-issue > summary b { color: var(--amber); }
   .rl-issue em { font-style: normal; color: var(--river); margin-left: 6px; }
   .rl-trh .ret { white-space: nowrap; }
+  /* ── 실전 기록 v3 성과 보드 (크림 패널) ── */
+  .pb { --pb-bg: var(--bark); --pb-panel: var(--log); --pb-line: var(--log-edge); --pb-ink: var(--paper); --pb-dim: var(--paper-dim); --pb-brown: #c9a27a; --pb-up: #86d3a0; --pb-dn: #f0907e;
+    background: #241b13; color: var(--pb-ink); border: 1px solid var(--log-edge); border-radius: 14px; padding: 12px clamp(12px, 2vw, 18px) 14px; display: grid; gap: 10px; font-size: 13px; line-height: 1.5; }
+  .pb h2 { margin: 0; font-size: 17px; color: var(--pb-ink); font-family: inherit; } .pb h3 { margin: 0; font-size: 13px; color: var(--pb-ink); }
+  .pb-dim { color: var(--pb-dim); } .pb-s { font-size: 11px; font-weight: 400; } .pb-na { color: var(--pb-dim); font-weight: 600; }
+  .pb .rl-up { color: var(--pb-up); } .pb .rl-dn { color: var(--pb-dn); } .pb .pb-buy { color: var(--pb-up); } .pb .pb-sell { color: var(--pb-dn); }
+  .pb-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pb-per { display: flex; gap: 2px; padding: 3px; background: #1c150f; border: 1px solid var(--pb-line); border-radius: 10px; }
+  .pb-per button { font: inherit; font-size: 11px; padding: 4px 9px; min-height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--pb-ink); cursor: pointer; }
+  .pb-per button.on { background: var(--pb-brown); color: #201811; font-weight: 600; }
+  .pb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 0; flex: 1 1 420px; max-width: 560px; }
+  .pb-ttl { flex: 0 1 auto; min-width: 0; }
+  .pb-m { border-left: 1px solid var(--pb-line); padding-left: 12px; display: flex; flex-direction: column; }
+  .pb-m.first { border-left: 1px solid var(--pb-line); } .pb-m b { font-size: 14px; line-height: 1.3; } .pb-m { font-size: 10.5px; line-height: 1.3; padding-left: 10px; }
+  .pb-ov { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 10px; }
+  .pb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+  .pb-p { border: 1px solid var(--pb-line); background: var(--pb-panel); border-radius: 9px; padding: 10px 12px; min-width: 0; }
+  .pb-p svg { display: block; width: 100%; height: auto; }
+  .pb-leg { display: flex; flex-wrap: wrap; gap: 12px; color: var(--pb-dim); font-size: 11px; margin: 4px 0; }
+  .pb-leg i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 4px; }
+  .pb-leg i.dash { height: 0; border-top: 2px dashed; } .pb-leg i.dot { height: 0; border-top: 2px dotted; }
+  .pb-leg em { font-style: normal; font-size: 10px; margin-left: 2px; }
+  .pb-real { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--pb-line); padding: 4px 0; margin-top: 2px; }
+  .pb-real b { font-size: 16px; }
+  .pb-risk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; margin: 4px 0 8px; }
+  .pb-risk > div { border-bottom: 1px solid var(--pb-line); padding: 3px 0; display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; }
+  .pb-risk b { font-size: 15px; }
+  .pb-alloc { display: flex; height: 10px; border-radius: 4px; overflow: hidden; margin: 6px 0 2px; background: #1c150f; }
+  .pb-sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+  .pb-st { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--pb-line); padding: 6px 0; }
+  .pb-st:last-child { border-bottom: 0; } .pb-st > span:last-child { white-space: nowrap; }
+  .pb-tag { font-size: 11px; margin-left: 5px; }
+  .pb-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 9px; }
+  .pb-months button { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 6px 2px; min-height: 56px; border: 1px solid var(--pb-line); border-radius: 6px; background: #1f1812; color: var(--pb-ink); cursor: pointer; }
+  .pb-months button b { font-size: 11px; } .pb-months button.on { border-color: var(--pb-brown); background: #33271b; }
+  .pb-months button:disabled { opacity: .45; cursor: default; }
+  .pb-empty { color: var(--pb-dim); padding: 18px 4px; text-align: center; font-size: 12px; }
+  .pb-issue { padding: 2px 12px; font-size: 11px; border-radius: 7px; } .pb-issue > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 22px; } .pb-issue > summary b { font-size: 11px; } .pb-issue[open] { padding-bottom: 8px; }
+  .pb-issue > summary::-webkit-details-marker, .pb-tr > summary::-webkit-details-marker { display: none; }
+  .pb-issue > summary b { color: var(--pb-ink); } .pb-issue em { font-style: normal; color: var(--pb-brown); }
+  .pb-cnt { color: var(--pb-brown); } .pb-issue[open] .pb-caret { transform: rotate(180deg); }
+  .pb-ibd { margin-top: 8px; border-top: 1px solid var(--pb-line); }
+  .pb-tr { border-bottom: 1px solid var(--pb-line); } .pb-tr:last-child { border-bottom: 0; }
+  .pb-tr > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; min-height: 40px; }
+  .pb-ret { white-space: nowrap; } .pb-caret { color: var(--pb-dim); display: inline-block; transition: transform .15s; } .pb-tr[open] .pb-caret { transform: rotate(180deg); }
+  .pb-tr[open] { padding-bottom: 8px; } .pb-meta { margin-bottom: 4px; }
+  .pb .rl-steps { border-left-color: var(--pb-line); } .pb .rl-step { color: var(--pb-ink); }
+  .pb-hold { padding: 10px 0; border-bottom: 1px solid var(--pb-line); } .pb-hold:last-child { border-bottom: 0; }
+  .pb-hh { display: flex; justify-content: space-between; gap: 8px; } .pb-r { text-align: right; white-space: nowrap; } .pb-r b { font-size: 15px; }
+  .pb-hist { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--pb-line); }
+  .pb-ev { display: grid; grid-template-columns: 40px 66px minmax(0, 1fr); gap: 6px; font-size: 12px; align-items: baseline; }
+  .pb-foot { font-size: 11px; line-height: 1.7; }
+  .pb-alloc + .pb-st, .pb-p .pb-alloc ~ .pb-st { padding: 3px 0; font-size: 12px; }
+  .pb-scroll { max-height: clamp(200px, calc(100vh - 560px), 560px); overflow-y: auto; overscroll-behavior: contain; margin-right: -6px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--pb-line) transparent; }
+  .pb-scroll::-webkit-scrollbar { width: 6px; } .pb-scroll::-webkit-scrollbar-thumb { background: var(--pb-line); border-radius: 3px; }
+  .pb-ph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; } .pb-sub { display: block; } .pb-p h3 { font-size: 14px; }
+  .pb-chart { display: flex; align-items: center; justify-content: center; margin-top: 6px; border-radius: 6px;
+    background: repeating-linear-gradient(to bottom, transparent 0 39px, var(--pb-line) 39px 40px); }
+  .pb-chart span { background: var(--pb-panel); color: var(--pb-dim); font-size: 12px; padding: 2px 10px; border-radius: 4px; text-align: center; }
+  .pb .rl-tl polygon[fill="#e0675a"] { fill: var(--pb-up); } .pb .rl-tl polygon[fill="#7fa3d8"] { fill: var(--pb-dn); } .pb .rl-tl polyline { stroke: #6b5843; }
+  @media (prefers-reduced-motion: reduce) { .pb-caret { transition: none; } }
+  @media (max-width: 760px) { .pb-ov, .pb-two { grid-template-columns: minmax(0, 1fr); } .pb-scroll { max-height: clamp(280px, calc(100vh - 260px), 420px); } }
+  @media (max-width: 900px) { .pb-kpis { order: 3; flex-basis: 100%; max-width: none; } }
+  @media (max-width: 480px) { .pb-r { white-space: normal; max-width: 42%; } .pb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pb-ev { grid-template-columns: 36px 60px minmax(0, 1fr); } }
   @media (max-width: 560px) {
     .rl-step { grid-template-columns: 40px 32px minmax(0, 1fr); row-gap: 0; }
     .rl-stw { grid-column: 2 / -1; }
@@ -765,6 +829,42 @@
     }
     return rlRequest;
   }
+  // ── 실전 기록 v3 · 운용 성과 보드 (2026-12-31) ──
+  // 데이터 원칙: 계좌 원장(NAV)이 없는 운용수익률·벤치마크·MDD·Sharpe·월간 수익률은 '미집계'로만 표시 (0·추정·가상값 금지)
+  //   기간 필터는 실현 매매(종료일 기준)에만 적용, 현재 자산 구성·보유 중은 항상 최신 기준
+  let rlPer = 'YTD', rlMon = null;
+  const rlDay = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 10);
+  const rlDot = (d) => d.replace(/-/g, '.');
+  function rlRange(d) {
+    const end = rlDay(d.asof);
+    if (rlMon) {
+      const [y, m] = rlMon.split('-').map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+      return { start: rlMon + '-01', end: last < end ? last : end, label: `${y}년 ${m}월`, year: y };
+    }
+    const y = Number(end.slice(0, 4));
+    const back = (n) => { const t = new Date(end + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - n); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+    const first = [...(d.rounds || []).map((r) => r.buyDate), ...(d.open || []).map((o) => o.buyDate)].filter(Boolean).sort()[0] || end;
+    const start = rlPer === '1M' ? back(1) : rlPer === '3M' ? back(3) : rlPer === '6M' ? back(6) : rlPer === 'YTD' ? `${y}-01-01` : first;
+    return { start, end, label: `${rlDot(start)} – ${rlDot(end)}`, year: y };
+  }
+  function rlMetrics(rs) {
+    const n = rs.length;
+    const rets = rs.map((r) => r.returnPct).filter((v) => v != null);
+    const win = rets.filter((v) => v > 0), loss = rets.filter((v) => v < 0);
+    const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const aw = avg(win), al = avg(loss);
+    const cost = rs.reduce((a, r) => a + (r.costSharePct || 0), 0), pnl = rs.reduce((a, r) => a + (r.pnlSharePct || 0), 0);
+    return {
+      n, wins: win.length, losses: loss.length, even: rets.length - win.length - loss.length,
+      winRate: n ? (win.length / n) * 100 : null,
+      payoff: aw != null && al != null && al !== 0 ? aw / Math.abs(al) : null,
+      hold: n ? rs.reduce((a, r) => a + (r.holdDays || 0), 0) / n : null,
+      realized: cost > 0 ? (pnl / cost) * 100 : null,
+      partialW: rs.some((r) => r.costSharePct == null),
+    };
+  }
+
   async function renderReal() {
     if (!rlData) {
       list.innerHTML = '<div class="empty"><span class="mark">📈</span>실전 기록 불러오는 중…</div>';
@@ -772,67 +872,117 @@
       catch { rlData = null; if (filter === '실전기록') list.innerHTML = '<div class="empty"><span class="mark">📈</span>실전 기록을 불러오지 못했습니다.</div>'; return; }
     }
     if (filter !== '실전기록') return;
-    const d = rlData, s = d.summary;
-    const open = d.open || [], rounds = d.rounds || [];
-    const keyOf = (x) => x.code || x.name;
-    const evalOf = (x) => { const o = open.find((y) => keyOf(y) === keyOf(x)); return o && o.evalPct != null ? o : null; };
-    const unreal = (x) => { const o = evalOf(x); return o && x.openCostSharePct ? x.openCostSharePct * o.evalPct / 100 : 0; };
-    const stocks = (d.stocks || []).map((x) => ({ ...x, totalPct: x.weightPct ? ((x.realizedPnlSharePct || 0) + unreal(x)) / x.weightPct * 100 : null }));
-    const missingOf = (x) => x.holding && !evalOf(x);
-    const secs = {};
-    stocks.forEach((x) => { const g = secs[x.sector] || (secs[x.sector] = { sector: x.sector, w: 0, pnl: 0, n: 0, miss: 0 }); g.w += x.weightPct || 0; g.pnl += (x.realizedPnlSharePct || 0) + unreal(x); g.n++; if (missingOf(x)) g.miss++; });
-    const secList = Object.values(secs).sort((a, b) => b.w - a.w);
-    const kpi = (l, v, sub, c) => `<div class="rl-kpi"><div class="l">${l}</div><div class="v ${c || ''}">${v}</div><div class="s">${sub}</div></div>`;
+    const d = rlData;
+    const open = d.open || [], allRounds = d.rounds || [];
+    const R = rlRange(d);
+    const rounds = allRounds.filter((r) => r.sellDate && r.sellDate >= R.start && r.sellDate <= R.end);
+    const M = rlMetrics(rounds);
+    const NA = '<span class="pb-na">미집계</span>';
+    const fmt1 = (v, unit = '') => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('ko-KR') + unit);
     const tagOf = (x) => [x.sector, RL_MKT[x.market]].filter(Boolean).map(esc).join(' · ');
     const noQuote = (o) => (o.market === 'KR' ? (o.code ? '현재가 조회 실패' : '종목코드 미확인') : o.market === 'US' ? '현재가 조회 실패' : `${RL_MKT[o.market] || '해외'} 시장 현재가 미연동`);
     const stepRows = (steps, cur) => {
       let buys = 0;
       return `<div class="rl-steps">${steps.map((st) => {
         const isBuy = st.type === 'buy';
-        const what = isBuy
-          ? (buys++ === 0 ? '첫 매수' : `추가 매수 · 평균 ${rlMoney(st.avgAfter, cur)}`)
+        const what = isBuy ? (buys++ === 0 ? '첫 매수' : `추가 매수 · 평균 ${rlMoney(st.avgAfter, cur)}`)
           : `${st.partial ? '일부 매도' : '전량 매도'} <span class="${rlCls(st.returnPct)}">${rlPct(st.returnPct)}</span>`;
         const fills = st.fills > 1 ? ` · 분할 체결 ${st.fills}회 묶음` : '';
-        return `<div class="rl-step"><span class="rl-mute">${rlMd(st.date)}</span><b class="${isBuy ? 'rl-up' : 'rl-dn'}">${isBuy ? '매수' : '매도'}</b><span>${rlMoney(st.price, cur)}</span><span class="rl-stw">${what}${fills}${st.reason ? `<span class="rl-mute rl-sr">${esc(st.reason)}</span>` : ''}</span></div>`;
+        return `<div class="rl-step"><span class="pb-dim">${rlMd(st.date)}</span><b class="${isBuy ? 'pb-buy' : 'pb-sell'}">${isBuy ? '매수' : '매도'}</b><span>${rlMoney(st.price, cur)}</span><span class="rl-stw">${what}${fills}<span class="pb-dim rl-sr">${st.reason ? esc(st.reason) : '사유 미기록'}</span></span></div>`;
       }).join('')}</div>`;
     };
-    const chartOf = (steps, cur) => rlTimeline(steps.map((st) => ({ date: st.date, price: st.price, type: st.type })), cur);
-    const more = (steps, cur) => (steps.length > 1
-      ? `<details class="rl-x"><summary class="rl-more"><span class="c">매매 기록 전체 보기 (${steps.length}건) ▾</span><span class="o">접기 ▴</span></summary>${chartOf(steps, cur)}${stepRows(steps, cur)}</details>` : '');
+    // 보유 중: 날짜별 매수·추가 매수·부분 매도 사유 (항상 펼침)
+    const history = (steps) => {
+      let buys = 0;
+      return `<div class="pb-hist">${steps.map((st) => {
+        const label = st.type === 'buy' ? (buys++ === 0 ? '매수' : '추가 매수') : '부분 매도';
+        return `<div class="pb-ev"><span class="pb-dim">${rlMd(st.date)}</span><b class="${st.type === 'buy' ? 'pb-buy' : 'pb-sell'}">${label}${st.fills > 1 ? `<span class="pb-dim"> ×${st.fills}</span>` : ''}</b><span>${st.reason ? esc(st.reason) : '<span class="pb-dim">미기록</span>'}</span></div>`;
+      }).join('')}</div>`;
+    };
+    const kpi = (l, v, sub, first) => `<div class="pb-m${first ? ' first' : ''}"><span class="pb-dim">${l}</span><b>${v}</b>${sub ? `<span class="pb-dim pb-s">${sub}</span>` : ''}</div>`;
+    const per = ['1M', '3M', '6M', 'YTD', '전체'].map((p) => `<button type="button" data-rlp="${p}" class="${!rlMon && rlPer === p ? 'on' : ''}" aria-pressed="${!rlMon && rlPer === p}">${p}</button>`).join('');
+    // 누적 성과 차트: NAV 미확보 → 빈 상태 (축·범례만)
+    const chartEmpty = (h, msg) => `<div class="pb-chart" style="height:${h}px" role="img" aria-label="${msg}"><span>${msg}</span></div>`;
+    // 현재 자산 구성: 보유 원가 비중 (평가액·현금 미반영)
+    const held = open.filter((o) => o.costSharePct > 0);
+    const heldSum = held.reduce((a, o) => a + o.costSharePct, 0);
+    const PB_PAL = ['#86d3a0', '#d9a866', '#8fb8e8', '#c3a6e0', '#f0a58a', '#7fc7bd', '#d6c58a', '#a9977d'];
+    const alloc = held.map((o, i) => ({ name: o.name, w: heldSum ? (o.costSharePct / heldSum) * 100 : 0, c: PB_PAL[i % PB_PAL.length] })).sort((a, b) => b.w - a.w);
+    // 월간 그리드: 수익률은 NAV 미확보로 미집계, 종료 매매 수만 실제 값
+    const yr = R.year;
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const key = `${yr}-${String(i + 1).padStart(2, '0')}`;
+      const cnt = allRounds.filter((r) => r.sellDate && r.sellDate.startsWith(key)).length;
+      const future = key > rlDay(d.asof).slice(0, 7);
+      return `<button type="button" data-rlm="${key}" class="${rlMon === key ? 'on' : ''}" ${future ? 'disabled' : ''} aria-pressed="${rlMon === key}"><span class="pb-dim">${i + 1}월</span><b class="pb-na">미집계</b><span class="pb-dim pb-s">${cnt ? '종료 ' + cnt + '건' : '&nbsp;'}</span></button>`;
+    }).join('');
     const ISSUE = { unmatched_sell: '짝 없는 매도', oversell: '초과 매도', duplicate: '중복 의심', currency_fixed: '통화 보정', currency_mismatch: '통화 불일치' };
     const issues = d.issues || [];
-    list.innerHTML = `
-      <div class="rl-head"><h2>실전 매매 기록</h2><div class="rl-basis">실제 계좌 체결 기준 · 세전·수수료 전 · 수량과 금액은 공개하지 않습니다</div></div>
-      <div class="rl-kpis">
-        ${kpi('실현 누적 수익률', rlPct(s.cumulativeReturnPct), '금액 가중 · 현지통화 기준', rlCls(s.cumulativeReturnPct))}
-        ${kpi('원화 손익률', rlPct(s.krwReturnPct), s.krwComplete === false ? '체결일 환율 · 일부 환율 없음(추정)' : '체결일 환율 적용 · 환차 포함', rlCls(s.krwReturnPct))}
-        ${kpi('승률', s.winRatePct == null ? '-' : Math.round(s.winRatePct) + '%', s.closedTrades ? `${s.wins}승 ${s.losses}패 · 매매 단위` : '실현 거래 없음')}
-        ${kpi('평균 보유', s.avgHoldDays == null ? '-' : Math.round(s.avgHoldDays) + '일', s.avgReturnPct == null ? '' : '매매 단위 평균 ' + rlPct(s.avgReturnPct))}
+
+    list.innerHTML = `<div class="pb">
+      <div class="pb-top">
+        <div class="pb-ttl"><h2>실전 기록 · 운용 성과</h2><div class="pb-dim pb-s">${R.label} · 원화 · 기준일 ${rlDot(rlDay(d.asof)).slice(5)} · 세전·수수료 전</div></div>
+        <div class="pb-kpis">
+          ${kpi('운용 수익률', NA, '', true)}
+          ${kpi('S&amp;P 500', NA, '')}
+          ${kpi('KOSPI', NA, '')}
+          ${kpi('MDD', '—', '')}
+        </div>
+        <div class="pb-per" role="group" aria-label="조회 기간">${per}</div>
       </div>
-      ${issues.length ? `<details class="rl-card rl-issue"><summary class="rl-ch"><b>확인 필요 ${issues.length}건</b><span><span class="rl-hint">본인에게만 표시 · 성과 계산에서 제외·보정 중</span><em class="c">펼치기 ▾</em><em class="o">접기 ▴</em></span></summary><div class="rl-bd">${issues.map((it) => `<div class="rl-why"><span>${ISSUE[it.type] || '확인'}</span>${esc(it.name)} · ${rlMd(it.date)} ${esc(it.side || '')} · ${esc(it.text)}</div>`).join('')}</div></details>` : ''}
-      <div class="rl-grid">
-        <div class="rl-card"><div class="rl-ch"><b>섹터별</b><span>투입원가 기준 비중 · 실현 + 보유 평가 손익률</span></div><div class="rl-bd">${secList.length
-          ? `<div class="rl-bar">${secList.map((g, i) => `<div style="width:${g.w}%;background:${RL_PAL[i % RL_PAL.length]}" title="${esc(g.sector)} ${g.w.toFixed(1)}%"></div>`).join('')}</div>` +
-            secList.map((g, i) => { const r = g.w ? g.pnl / g.w * 100 : null; return `<div class="rl-srow"><span class="rl-sw" style="background:${RL_PAL[i % RL_PAL.length]}"></span><span>${esc(g.sector)}<span class="rl-tag">${g.n}종목${g.miss ? ' · 시세 미반영 ' + g.miss : ''}</span></span><span class="rl-r rl-mute">${g.w.toFixed(1)}%</span><span class="rl-r ${rlCls(r)}">${rlPct(r, 1)}</span></div>`; }).join('')
-          : '<div class="rl-mute">아직 기록이 없습니다</div>'}</div></div>
-        <div class="rl-card"><div class="rl-ch"><b>종목별</b><span>비중 · 손익률</span></div><div class="rl-bd">${stocks.length
-          ? stocks.map((x) => `<div class="rl-row"><span>${esc(x.name)}<span class="rl-tag">${tagOf(x)} · ${x.buys + x.sells}회${x.holding ? ' · 보유' : ''}</span></span><span class="rl-r"><span class="rl-mute" style="margin-right:10px">${(x.weightPct || 0).toFixed(1)}%</span>${missingOf(x) && !x.realizedPnlSharePct ? '<span class="rl-mute">시세 미지원</span>' : `<b class="${rlCls(x.totalPct)}">${rlPct(x.totalPct, 1)}</b>`}</span></div>`).join('')
-          : '<div class="rl-mute">아직 기록이 없습니다</div>'}</div></div>
+      <div class="pb-ov">
+        <section class="pb-p">
+          <h3>누적 운용 수익률</h3>
+          <div class="pb-leg"><span><i style="background:#86d3a0"></i>Portfolio <em>미집계</em></span><span><i class="dash" style="border-color:#8fb8e8"></i>S&amp;P 500 <em>미집계</em></span><span><i class="dot" style="border-color:#d9a866"></i>KOSPI <em>미집계</em></span></div>
+          ${chartEmpty(150, '계좌 원장(NAV)과 벤치마크 시계열 확보 후 표시')}
+          <h3 style="margin-top:6px">고점 대비 하락률 (Drawdown)</h3>
+          ${chartEmpty(46, 'NAV 확보 후 표시')}
+        </section>
+        <section class="pb-p">
+          <div class="pb-ph"><h3>운용 지표</h3><span class="pb-dim pb-s">${rlDot(R.start).slice(5)} – ${rlDot(R.end).slice(5)} · 종료일 기준</span></div>
+          <div class="pb-real"><span class="pb-dim">실현 매매 수익률 <span class="pb-s">· 거래 원장 미대조</span></span><b class="${rlCls(M.realized)}">${M.realized == null ? '—' : rlPct(M.realized)}</b></div>
+          <div class="pb-risk">
+            <div><span class="pb-dim">Sharpe</span><b>—</b></div>
+            <div><span class="pb-dim">승률</span><b>${M.winRate == null ? '—' : Math.round(M.winRate) + '%'}</b></div>
+            <div><span class="pb-dim">손익비</span><b>${M.payoff == null ? '—' : fmt1(M.payoff, 'x')}</b></div>
+            <div><span class="pb-dim">종료 매매</span><b>${M.n}건</b></div>
+            <div><span class="pb-dim">평균 보유</span><b>${M.hold == null ? '—' : Math.round(M.hold) + '일'}</b></div>
+            <div><span class="pb-dim">승 / 패 / 본전</span><b>${M.wins} / ${M.losses} / ${M.even}</b></div>
+          </div>
+          <div class="pb-ph"><h3>현재 자산 구성</h3><span class="pb-dim pb-s">보유 원가 기준 · 기간 무관</span></div>
+          ${alloc.length ? `<div class="pb-alloc">${alloc.map((a) => `<span style="width:${a.w}%;background:${a.c}" title="${esc(a.name)}"></span>`).join('')}</div>
+            ${(alloc.length > 4 ? [...alloc.slice(0, 3), { name: `기타 ${alloc.length - 3}종목`, w: alloc.slice(3).reduce((x, a) => x + a.w, 0), c: '#6b5843', etc: true }] : alloc).map((a) => `<div class="pb-st"><span><i class="pb-sw" style="background:${a.c}"></i>${a.etc ? `<span class="pb-dim">${esc(a.name)}</span>` : esc(a.name)}</span><b>${a.w.toFixed(1)}%</b></div>`).join('')}`
+            : '<div class="pb-empty">보유 중인 종목이 없습니다</div>'}
+        </section>
       </div>
-      <div class="rl-grid">
-      <div class="rl-card"><div class="rl-ch"><b>실현 거래 · 종목별</b><span>${rounds.length ? rounds.length + '건 · 매매 단위' : ''}</span></div><div class="rl-bd">${rounds.length ? rounds.map((c) => `
-        <div class="rl-tr"><div class="rl-trh"><b>${esc(c.name)}<span class="rl-tag">${tagOf(c)}</span></b><span class="ret ${rlCls(c.returnPct)}">${rlPct(c.returnPct)}</span></div>
-          <div class="rl-meta">${rlMd(c.buyDate)} 첫 매수 → ${rlMd(c.sellDate)} 전량 매도 · ${c.holdDays}일 · 매수 ${c.buyCount}회 · 매도 ${c.sellCount}회${c.currency !== 'KRW' ? ' · 현지통화 기준' + (c.krwReturnPct != null ? ' (원화 ' + rlPct(c.krwReturnPct) + ')' : '') : ''}</div>
-          <div class="rl-brief">${c.firstBuyReason ? `<div class="rl-why"><span>첫 매수</span>${esc(c.firstBuyReason)}</div>` : ''}${c.lastSellReason ? `<div class="rl-why"><span>마지막 매도</span>${esc(c.lastSellReason)}</div>` : ''}</div>
-          ${more(c.steps || [], c.currency)}</div>`).join('') : '<div class="rl-mute">아직 실현한 거래가 없습니다</div>'}</div></div>
-      <div class="rl-card"><div class="rl-ch"><b>보유 중</b><span>${open.length ? open.length + '종목' : ''}</span></div><div class="rl-bd">${open.length ? open.map((o) => `
-        <div class="rl-tr"><div class="rl-trh"><b>${esc(o.name)}<span class="rl-tag">${tagOf(o)}</span></b><span class="ret ${o.evalPct != null ? rlCls(o.evalPct) : 'rl-mute'}">${o.evalPct != null ? rlPct(o.evalPct) : '시세 미지원'}<span class="rl-tag">평가</span></span></div>
-          <div class="rl-meta">${rlMd(o.buyDate)} 첫 매수 · 평균 ${rlMoney(o.avgEntry, o.currency)}${o.livePrice ? ' · 현재가 ' + rlMoney(o.livePrice, o.currency) : ' · ' + noQuote(o)}${o.buyCount > 1 ? ' · 분할매수 ' + o.buyCount + '회' : ''}${o.sellCount ? ` · 일부 매도 ${o.sellCount}회 실현 ${rlPct(o.partialRealizedPct)}` : ''}</div>
-          <div class="rl-brief">${o.firstBuyReason ? `<div class="rl-why"><span>매수 사유</span>${esc(o.firstBuyReason)}</div>` : ''}</div>
-          ${more(o.steps || [], o.currency)}</div>`).join('') : '<div class="rl-mute">보유 중인 종목이 없습니다</div>'}</div></div>
+      ${issues.length ? `<details class="pb-p pb-issue"><summary><span><b>확인 필요 거래</b> <b class="pb-cnt">${issues.length}건</b> <span class="pb-dim pb-s">주인장 전용 · 성과 계산에서 제외·보정 중</span></span><span class="pb-caret">▾</span></summary><div class="pb-ibd">${issues.map((it) => `<div class="pb-st"><span><span class="pb-dim" style="margin-right:6px">${ISSUE[it.type] || '확인'}</span>${esc(it.name)} · ${rlMd(it.date)} ${esc(it.side || '')} · ${esc(it.text)}</span></div>`).join('')}</div></details>` : ''}
+      <div class="pb-two">
+        <section class="pb-p"><div class="pb-ph"><h3>실현 거래</h3><span class="pb-dim pb-s">${rounds.length}건 · 매매 단위 · 종료일 기준</span></div><div class="pb-scroll">${rounds.length ? rounds.map((c) => `
+          <details class="pb-tr"><summary><span><b>${esc(c.name)}</b><span class="pb-dim pb-s pb-sub">${rlMd(c.buyDate)} → ${rlMd(c.sellDate)}${tagOf(c) ? ' · ' + tagOf(c) : ''}</span></span><span class="pb-ret"><b class="${rlCls(c.returnPct)}">${rlPct(c.returnPct)}</b> <span class="pb-caret">▾</span></span></summary>
+            <div class="pb-dim pb-s pb-meta">${c.holdDays}일 보유 · 매수 ${c.buyCount}회 · 매도 ${c.sellCount}회${c.currency !== 'KRW' ? ' · 현지통화 기준' + (c.krwReturnPct != null ? ' (원화 ' + rlPct(c.krwReturnPct) + ')' : '') : ''}</div>
+            ${rlTimeline((c.steps || []).map((st) => ({ date: st.date, price: st.price, type: st.type })), c.currency)}${stepRows(c.steps || [], c.currency)}</details>`).join('')
+          : '<div class="pb-empty">선택 기간에 종료된 매매가 없습니다</div>'}</div></section>
+        <section class="pb-p"><div class="pb-ph"><h3>보유 중</h3><span class="pb-dim pb-s">현재 기준 · 기간 무관 · ${open.length}종목</span></div><div class="pb-scroll">${open.length ? open.map((o) => `
+          <article class="pb-hold"><div class="pb-hh"><div><b>${esc(o.name)}</b><div class="pb-dim pb-s">${rlMd(o.buyDate)} 첫 매수${tagOf(o) ? ' · ' + tagOf(o) : ''}${(alloc.find((a) => a.name === o.name) || {}).w ? ' · 비중 ' + alloc.find((a) => a.name === o.name).w.toFixed(1) + '%' : ''} · 평균 ${rlMoney(o.avgEntry, o.currency)}${o.livePrice ? ' · 현재가 ' + rlMoney(o.livePrice, o.currency) : ''}${o.sellCount ? ` · 일부 매도 실현 ${rlPct(o.partialRealizedPct)}` : ''}</div></div>
+            <div class="pb-r">${o.evalPct != null ? `<b class="${rlCls(o.evalPct)}">${rlPct(o.evalPct)}</b><div class="pb-dim pb-s">평가손익률</div>` : `<b class="pb-na">시세 미지원</b><div class="pb-dim pb-s">${noQuote(o)}</div>`}</div></div>
+            ${history(o.steps || [])}</article>`).join('') : '<div class="pb-empty">보유 중인 종목이 없습니다</div>'}</div></section>
       </div>
-      <div class="rl-foot">기준: ${esc(d.basis)}<br>비중은 누적 투입원가 기준이며 외화 종목은 매수일 기준환율로 환산한 추정치입니다. 같은 날 같은 단가의 분할 체결은 한 줄로 묶어 표시합니다. 섹터 분류: ATLAS.<br>보유 종목 평가는 국내·미국 시세로 계산하며, 그 외 시장은 평가에서 빠집니다. 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>`;
+      <div class="pb-two">
+        <section class="pb-p"><h3>월간 수익률 · ${yr}</h3><div class="pb-months">${months}</div>
+          <div class="pb-dim pb-s" style="margin-top:8px">월 선택 → 해당 월 조회 · 월간 수익률은 계좌 NAV 확보 후 표시</div></section>
+        <section class="pb-p"><div class="pb-ph"><h3>전략별 성과</h3><span class="pb-dim pb-s">종료 매매 평균 수익률</span></div>
+          <div class="pb-empty">전략이 기록된 종료 매매가 없습니다.<br><span class="pb-s">매매일지에 전략 항목이 생기면 이 자리에 표시됩니다.</span></div></section>
+      </div>
+      <div class="pb-foot pb-dim">기준: ${esc(d.basis)}<br>운용 수익률·벤치마크(S&amp;P 500·KOSPI, 초과성과)·최대낙폭(MDD)·Sharpe·월간 수익률은 증권사 거래 원장과 일별 잔고(NAV)가 확보되면 표시합니다. 실현 매매 수익률은 매매일지 체결 기록으로 계산했고 거래 원장과 대조하지 않았습니다. 현재 자산 구성과 보유 비중은 보유 원가 기준이며 평가액·현금 비중이 아닙니다. 벤치마크는 출처 확인 후 원화 기준으로 표시합니다. 갱신 ${new Date(d.asof).toLocaleString('ko-KR')}</div>
+    </div>`;
   }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rlp],[data-rlm]');
+    if (!b || !b.closest('.pb')) return;
+    if (b.dataset.rlp) { rlPer = b.dataset.rlp; rlMon = null; }
+    else rlMon = rlMon === b.dataset.rlm ? null : b.dataset.rlm;
+    renderReal();
+  });
 
   // ── AI 탭: 공개용 관제센터 (익명화 정적 데이터 · 내부 원본과 연결되지 않음) ──
   // 실제 프로젝트명·상세 작업·내부 링크는 넣지 않는다. 수동 검토 후 갱신.
