@@ -56,8 +56,16 @@ async function fetchAll(items) {
     if (rows.length) out.series.KOSPI = { cur: 'KRW', rows, src: 'ATLAS 수급 API · KIS 국내지수 종가' };
     else out.unavailable.KOSPI = 'ATLAS 응답에 KOSPI 종가 없음';
   } catch (e) { out.unavailable.KOSPI = 'ATLAS 조회 실패'; out.errors.push('KOSPI ' + e.message); }
-  // S&P500: ATLAS는 최신값만 조회하고 일별 시계열을 저장하지 않음
-  out.unavailable.SPX = 'ATLAS에 S&P500 일별 시계열 저장 경로 없음';
+  // S&P500: ATLAS v18.9 일별 종가 보관분 (KIS 해외지수 SPX). ATLAS 미배포·백필 전이면 사유만 표시
+  try {
+    const j = await getJson(`${ATLAS}/api/u/val/spxd?limit=800`);
+    const rows = (j.rows || []).map((r) => [ymd(r[0]), Number(r[1])]).filter((x) => x[1] > 0);
+    if (rows.length) out.series.SPX = { cur: 'USD', rows, src: 'ATLAS · KIS 해외지수 SPX 종가' };
+    else out.unavailable.SPX = 'ATLAS S&P500 일별 종가 백필 전';
+  } catch (e) {
+    if (/HTTP 404/.test(e.message)) out.unavailable.SPX = 'ATLAS에 S&P500 일별 경로 미배포';
+    else { out.unavailable.SPX = 'ATLAS 조회 실패'; out.errors.push('SPX ' + e.message); }
+  }
 
   // 종목: ATLAS 유니버스 목록 → 정확히 일치하는 종목만 /api/u/px 일별 종가
   const markets = [...new Set(items.map((x) => x.market).filter((m) => MARKET_OF[m]))];

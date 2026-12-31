@@ -38,6 +38,7 @@ if (PGlite) {
       atlasCalls++;
       assert.equal(opt.headers['X-ATLAS-ACCESS-PIN'], 'pin');
       if (url.includes('/api/u/flow/market?mk=KSP')) return new Response(JSON.stringify({ rows: [[20261130, 0, 0, 0, 4000], [20261201, 0, 0, 0, 4040], [20261202, 0, 0, 0, 3960]] }));
+      if (url.includes('/api/u/val/spxd')) return new Response(JSON.stringify({ ok: true, rows: [[20261201, 6800], [20261202, 6868]] }));
       if (url.includes('/api/u/list?market=KR')) return new Response(JSON.stringify({ rows: [{ id: 11, symbol: '999991', name: 'TIGER 미국S&P500', exchange: 'KRX' }, { id: 12, symbol: '999992', name: 'TIGER 미국S&P500선물' }] }));
       if (url.includes('/api/u/list?market=')) return new Response(JSON.stringify({ rows: [] }));
       if (url.includes('/api/u/px?id=11')) return new Response(JSON.stringify({ rows: [{ d: 20261202, c: 15500 }, { d: 20261201, c: 15000 }] }));
@@ -110,7 +111,9 @@ test('시장 시세: 주인장만, 정확히 같은 종목만 연결, 하루 1�
   assert.equal(m.status, 'ok');
   assert.deepEqual(m.series.KOSPI.rows, [['2026-11-30', 100], ['2026-12-01', 101], ['2026-12-02', 99]]); // 원 시세 대신 첫 값=100
   assert.deepEqual(m.series['TIGER 미국S&P500'].rows, [['2026-12-01', 100], ['2026-12-02', 103.333333]]);
-  assert.match(m.unavailable.SPX, /S&P500 일별 시계열/);
+  assert.deepEqual(m.series.SPX.rows, [['2026-12-01', 100], ['2026-12-02', 101]]); // ATLAS v18.9 S&P500 일별
+  assert.equal(m.series.SPX.cur, 'USD');
+  assert.equal(m.unavailable.SPX, undefined);
   assert.match(m.unavailable['가상전자'], /같은 종목 없음/); // 이름이 비슷한 종목으로 대신 잇지 않음
   const first = atlasCalls;
   assert.ok(first > 0);
@@ -118,10 +121,10 @@ test('시장 시세: 주인장만, 정확히 같은 종목만 연결, 하루 1�
   assert.equal(atlasCalls, first); // 같은 날 두 번째 조회는 DB만 읽음
   assert.deepEqual(b.body.market.series.KOSPI.rows, m.series.KOSPI.rows);
   const rows = (await db.query('SELECT count(*)::int n FROM market_daily')).rows[0].n;
-  assert.equal(Number(rows), 5); // DB에는 원 종가 저장
+  assert.equal(Number(rows), 8); // DB에는 원 종가 저장 (KOSPI 3 + ETF 2 + SPX 2 + USD 환율 1)
   const pub = await run(posts, { query: { view: 'performance' } });
   assert.equal(pub.body.market.status, 'ok'); // 방문자 공개
-  assert.doesNotMatch(JSON.stringify(pub.body.market), /4040|15500/); // 원 시세 미노출
+  assert.doesNotMatch(JSON.stringify(pub.body.market), /4040|15500|6868/); // 원 시세 미노출
   process.env.MARKET_PUBLIC = '0';
   const hid = await run(posts, { query: { view: 'performance' } });
   assert.equal(hid.body.market.status, 'private');
