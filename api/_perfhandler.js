@@ -115,14 +115,14 @@ export default async function handler(req, res) {
     const key = String((req.query && req.query.key) || '');
     const owner = Boolean(process.env.VIEW_KEY) && key === process.env.VIEW_KEY;
     if (!owner) delete result.issues;
-    // 차트 비교선(시장·종목 일별 종가): 재배포 조건 확인 전이라 기본은 주인장 전용
-    const pub = process.env.MARKET_PUBLIC === '1';
+    // 차트 비교선: 공개(첫 값=100 지수만). MARKET_PUBLIC=0 이면 주인장 전용
+    const pub = process.env.MARKET_PUBLIC !== '0';
     if (owner || pub) {
       const seen = new Map();
       for (const x of [...result.open, ...result.rounds]) if (!seen.has(x.name)) seen.set(x.name, { name: x.name, code: x.code, market: x.market, currency: x.currency });
       try { result.market = await loadMarket([...seen.values()], { force: owner && req.query.refresh === '1' }); }
       catch (e) { console.error('market', e); result.market = { status: 'error', note: '시장 시세 조회 오류' }; }
-    } else result.market = { status: 'private', note: '시장 시세는 재배포 조건 확인 전이라 주인장에게만 표시' };
+    } else result.market = { status: 'private', note: '시장 비교선 비공개 설정' };
     res.setHeader('Cache-Control', owner ? 'private, no-store' : 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ ok: true, asof: new Date().toISOString(), owner, ...result });
   } catch (e) {

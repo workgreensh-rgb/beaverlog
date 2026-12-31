@@ -4,7 +4,7 @@
 //   - 출처는 기존 ATLAS(KIS) 인프라만 사용. 환율은 기존 frankfurter(ECB 기준환율)
 //   - 종목은 ATLAS 종목표에서 '정확히 같은' 심볼·코드·이름일 때만 연결. 비슷한 종목으로 대신 잇지 않는다
 //   - 결측은 채우지 않는다. 시세가 없으면 이유와 함께 '미확보'
-//   - 재배포 조건 확인 전이라 기본은 주인장 전용 (MARKET_PUBLIC=1 이면 공개)
+//   - 공개 (사용자 결정 2026-12-31): 원 시세는 내보내지 않고 첫 값=100 지수로만. MARKET_PUBLIC=0 이면 주인장 전용
 import { neon } from '@neondatabase/serverless';
 
 const ATLAS = 'https://atlas-market-kis.pages.dev';
@@ -121,6 +121,12 @@ export async function loadMarket(items, { force = false } = {}) {
     if (r.sym.startsWith('FX:')) (fx[r.sym.slice(3)] ||= []).push([r.d, r.c]);
     else (series[r.sym] ||= { cur: r.cur, rows: [] }).rows.push([r.d, r.c]);
   }
-  for (const [k, s] of Object.entries(series)) s.src = (m2.src || {})[k] || '';
-  return { status: 'ok', refreshedAt: m2.refreshedAt || null, series, fx, unavailable: m2.unavailable || {}, basis: '일별 종가 · 기간 시작 기준가 대비 가격수익률 · 외화는 ECB 기준환율로 원화 환산 · 배당 제외' };
+  // 공개용: 원 시세 대신 첫 값=100으로 환산한 지수만 내보낸다 (기간 수익률 계산에는 비율만 필요)
+  for (const [k, s] of Object.entries(series)) {
+    s.src = (m2.src || {})[k] || '';
+    const c0 = s.rows.length ? s.rows[0][1] : null;
+    s.rows = c0 ? s.rows.map(([d, c]) => [d, Math.round((c / c0) * 1e8) / 1e6]) : [];
+    s.rebased = true;
+  }
+  return { status: 'ok', refreshedAt: m2.refreshedAt || null, series, fx, unavailable: m2.unavailable || {}, basis: '일별 종가 · 기간 시작 기준가 대비 가격수익률 · 외화는 ECB 기준환율로 원화 환산 · 배당 제외 · 원 시세 비공개(지수화)' };
 }
