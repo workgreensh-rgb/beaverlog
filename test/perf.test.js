@@ -150,3 +150,18 @@ test('매매 단위 가중치(%)로 기간별 실현 매매 수익률 재계산 
   assert.doesNotMatch(json, /_costW|_pnlW|1,000만원/);
   assert.match(json, /\[비공개\] 투입/);
 });
+
+test('시장 시세 연결 규칙: 같음만 인정, 갱신 시점', async () => {
+  const { matchUniverse, refreshDue } = await import('../api/_market.js');
+  const lists = { US: [{ id: 1, symbol: 'PANW', name: 'Palo Alto Networks' }, { id: 2, symbol: 'SOXS', name: 'Direxion Bear' }], KR: [{ id: 3, symbol: '999991', name: 'TIGER 반도체TOP10레버리지' }] };
+  assert.equal(matchUniverse({ name: 'PANW', market: 'US' }, lists).id, 1);
+  assert.equal(matchUniverse({ name: 'SOXL', market: 'US' }, lists), null);
+  assert.equal(matchUniverse({ name: 'tiger 반도체 레버리지', market: 'KR' }, lists), null); // TOP10 빠진 이름은 다른 종목일 수 있어 연결 안 함
+  assert.equal(matchUniverse({ name: 'TIGER 반도체TOP10레버리지', market: 'KR' }, lists).id, 3);
+  assert.equal(matchUniverse({ name: 'x', code: '999991', market: 'KR' }, lists).id, 3);
+  const at = (s) => new Date(s); // 함수는 KST를 UTC 칸에 담은 시각을 받는다
+  assert.equal(refreshDue('2026-12-30', at('2026-12-31T10:00:00Z')), false); // 장 마감 전: 어제 기준이면 충분
+  assert.equal(refreshDue('2026-12-30', at('2026-12-31T17:00:00Z')), true);  // 16:30 이후 첫 조회에 갱신
+  assert.equal(refreshDue('2026-12-31', at('2026-12-31T20:00:00Z')), false);
+  assert.equal(refreshDue(null), true);
+});

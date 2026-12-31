@@ -8,6 +8,8 @@ process.env.TG_TOKEN = '999:TEST';
 process.env.OWNER_CHAT_ID = '1';
 process.env.VIEW_KEY = 'view';
 process.env.TRADE_KEY = 'trade';
+process.env.ATLAS_PIN = 'pin';
+let atlasCalls = 0;
 
 let PGlite = null;
 try { ({ PGlite } = await import('@electric-sql/pglite')); } catch {}
@@ -32,12 +34,22 @@ if (PGlite) {
       } catch (e) { return new Response(JSON.stringify({ message: e.message, code: e.code }), { status: 400 }); }
     }
     if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body)); return new Response(JSON.stringify({ ok: true, result: { message_id: 7000 + tg.length } })); }
+    if (url.startsWith('https://atlas-market-kis.pages.dev/api/')) {
+      atlasCalls++;
+      assert.equal(opt.headers['X-ATLAS-ACCESS-PIN'], 'pin');
+      if (url.includes('/api/u/flow/market?mk=KSP')) return new Response(JSON.stringify({ rows: [[20261130, 0, 0, 0, 4000], [20261201, 0, 0, 0, 4040], [20261202, 0, 0, 0, 3960]] }));
+      if (url.includes('/api/u/list?market=KR')) return new Response(JSON.stringify({ rows: [{ id: 11, symbol: '999991', name: 'TIGER 미국S&P500', exchange: 'KRX' }, { id: 12, symbol: '999992', name: 'TIGER 미국S&P500선물' }] }));
+      if (url.includes('/api/u/list?market=')) return new Response(JSON.stringify({ rows: [] }));
+      if (url.includes('/api/u/px?id=11')) return new Response(JSON.stringify({ rows: [{ d: 20261202, c: 15500 }, { d: 20261201, c: 15000 }] }));
+      throw new Error('unexpected atlas ' + url);
+    }
     if (url.startsWith('https://atlas-market-kis.pages.dev/')) {
       const rows = Array.from({ length: 120 }, (_, i) => `{"ticker":"9${String(i).padStart(5, '0')} KS Equity","name":"가상${i}","en":"v","sec1":"기타","sec2":""}`);
       rows.push('{"ticker":"999991 KS Equity","name":"TIGER 미국S&P500","en":"v","sec1":"해외지수 ETF","sec2":""}');
       return new Response(rows.join(','));
     }
     if (url.startsWith('https://beavermotu.vercel.app/')) return new Response(JSON.stringify({ list: [{ sym: '999991', price: 15480 }] }));
+    if (url.startsWith('https://api.frankfurter.app/') && url.includes('..')) return new Response(JSON.stringify({ rates: { '2026-12-01': { KRW: 1400 } } }));
     if (url.startsWith('https://api.frankfurter.app/')) return new Response(JSON.stringify({ rates: { KRW: 1400 } }));
     throw new Error('unexpected fetch ' + url);
   };
@@ -89,4 +101,25 @@ test('공개 수익률: 확인 필요 목록은 주인장 키가 있을 때만, 
   assert.equal(own.body.open.filter((o) => o.name === '가상전자').length, 1);
   // 공개 응답에도 수량·금액은 없다
   assert.doesNotMatch(JSON.stringify(pub.body), /"qty"|"amount"|원문/);
+});
+
+test('시장 시세: 주인장만, 정확히 같은 종목만 연결, 하루 1회 저장 후 재사용', e2e, async () => {
+  const pub = await run(posts, { query: { view: 'performance' } });
+  assert.equal(pub.body.market.status, 'private');
+  assert.equal(pub.body.market.series, undefined);
+  atlasCalls = 0;
+  const a = await run(posts, { query: { view: 'performance', key: 'view', refresh: '1' } }); // 주인장 강제 갱신
+  const m = a.body.market;
+  assert.equal(m.status, 'ok');
+  assert.deepEqual(m.series.KOSPI.rows, [['2026-11-30', 4000], ['2026-12-01', 4040], ['2026-12-02', 3960]]);
+  assert.deepEqual(m.series['TIGER 미국S&P500'].rows, [['2026-12-01', 15000], ['2026-12-02', 15500]]);
+  assert.match(m.unavailable.SPX, /S&P500 일별 시계열/);
+  assert.match(m.unavailable['가상전자'], /같은 종목 없음/); // 이름이 비슷한 종목으로 대신 잇지 않음
+  const first = atlasCalls;
+  assert.ok(first > 0);
+  const b = await run(posts, { query: { view: 'performance', key: 'view' } });
+  assert.equal(atlasCalls, first); // 같은 날 두 번째 조회는 DB만 읽음
+  assert.deepEqual(b.body.market.series.KOSPI.rows, m.series.KOSPI.rows);
+  const rows = (await db.query('SELECT count(*)::int n FROM market_daily')).rows[0].n;
+  assert.equal(Number(rows), 5);
 });
