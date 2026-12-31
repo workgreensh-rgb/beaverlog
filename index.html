@@ -958,6 +958,7 @@
   }
 
   async function renderReal() {
+    document.body.classList.toggle('rl-mode', filter === '실전기록'); // 첫 접속(?tab=실전기록)에서도 v10 크기 적용
     if (!rlData) {
       list.innerHTML = '<div class="empty"><span class="mark">📈</span>실전 기록 불러오는 중…</div>';
       try { await loadRealData(); }
