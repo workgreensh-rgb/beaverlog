@@ -128,5 +128,5 @@ export async function loadMarket(items, { force = false } = {}) {
     s.rows = c0 ? s.rows.map(([d, c]) => [d, Math.round((c / c0) * 1e8) / 1e6]) : [];
     s.rebased = true;
   }
-  return { status: 'ok', refreshedAt: m2.refreshedAt || null, series, fx, unavailable: m2.unavailable || {}, basis: '일별 종가 · 기간 시작 기준가 대비 가격수익률 · 외화는 ECB 기준환율로 원화 환산 · 배당 제외 · 원 시세 비공개(지수화)' };
+  return { status: 'ok', refreshedAt: m2.refreshedAt || null, series, fx, unavailable: m2.unavailable || {}, diag: (m2.errors || []).map((e) => String(e).slice(0, 80)), basis: '일별 종가 · 기간 시작 기준가 대비 가격수익률 · 외화는 ECB 기준환율로 원화 환산 · 배당 제외 · 원 시세 비공개(지수화)' };
 }
